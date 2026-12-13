@@ -1,0 +1,13 @@
+# Local Studio instance, media links and generated bundles
+/local/
+/packages/
+*.zip
+.DS_Store
+.env
+.env.*
+node_modules/
+wp-config.php
+wp-content/
+*.sql
+*.sqlite*
+*.log

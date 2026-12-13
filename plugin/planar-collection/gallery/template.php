@@ -1,0 +1,126 @@
+<?php defined( 'ABSPATH' ) || exit;
+$archive = $directory || $collection;
+$view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'single-view' );
+?>
+<div <?php echo get_block_wrapper_attributes( [ 'class' => 'planar ' . $view_class ] ); ?>
+ data-works="<?php echo esc_attr( wp_json_encode( $archive ? [] : array_values( $works ) ) ); ?>"
+ data-initial="<?php echo (int) $initial; ?>">
+<?php include __DIR__ . '/symbols.php'; ?>
+<header>
+    <a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">Planar Gallery</a>
+    <nav class="links">
+        <a class="collection-link" href="<?php echo esc_url( home_url( '/collections/' ) ); ?>" <?php if ( $directory ) echo 'aria-current="page"'; ?>>Collections</a>
+        <button data-open="about">About</button>
+    </nav>
+</header>
+<dialog id="about" aria-labelledby="project">
+    <h2 id="project">Planar Gallery</h2>
+    <p>Planar Gallery explores the planes of <em>Magic: The Gathering</em> through landscape studies. Each collection draws on existing card art to reimagine the terrain, light, and atmosphere of these worlds.</p>
+    <p>All images are AI-generated and free to download and print. The model is listed below each title. Open Inspiration to see the original card art and illustrator credits.</p>
+    <p class="byline">
+        <span>Built and maintained by <a href="https://nickdiego.com/" target="_blank" rel="noopener">Nick Diego</a></span>
+        <a href="https://x.com/nickmdiego" target="_blank" rel="noopener">@nickmdiego on X <svg aria-hidden="true"><use href="#external"/></svg></a>
+    </p>
+</dialog>
+<main>
+<?php if ( $featured ) : ?>
+    <?php include __DIR__ . '/featured.php'; ?>
+<?php elseif ( $directory ) : ?>
+    <?php include __DIR__ . '/directory.php'; ?>
+<?php elseif ( $collection ) : ?>
+    <?php include __DIR__ . '/collection.php'; ?>
+<?php else : $first = $work['renditions'][0]; ?>
+<div class="exhibit">
+<div class="stage">
+    <button class="art" data-open="viewer" aria-label="Expand artwork">
+        <img id="scene" src="<?php echo esc_url( $picture['sizes'][1600] ?? end( $picture['sizes'] ) ); ?>"
+          sizes="93vw" srcset="<?php echo esc_attr( implode( ', ', $srcset ) ); ?>"
+          alt="<?php echo esc_attr( $picture['alt'] ); ?>" width="5120" height="2880" fetchpriority="high">
+        <span class="expand" aria-hidden="true"><svg><use href="#expand"/></svg></span>
+    </button>
+    <nav class="sequence" aria-label="Browse artworks">
+        <button data-step="-1" aria-label="Previous artwork"><svg class="back"><use href="#next"/></svg><span>Previous</span></button>
+        <button data-step="1" aria-label="Next artwork"><span>Next</span><svg><use href="#next"/></svg></button>
+    </nav>
+</div>
+<div class="dock">
+    <div class="label" aria-live="polite">
+        <h1 class="title"><?php echo esc_html( $work['title'] ); ?></h1>
+        <p id="scene-note"><?php echo esc_html( $work['description'] ); ?></p>
+    </div>
+    <button id="notes" type="button" data-open="inspiration" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#book-open"/></svg>Inspiration</button>
+    <dl class="print-details" aria-label="Print details">
+        <div>
+            <dt>Collection</dt>
+            <dd><a class="collection-name" href="<?php echo esc_url( $work['collection_url'] ); ?>"><?php echo esc_html( $work['collection'] ); ?></a></dd>
+        </div>
+        <div <?php if ( ! $work['print_code'] ) echo 'hidden'; ?>>
+            <dt>Print</dt>
+            <dd id="print-code"><?php echo esc_html( $work['print_code'] ); ?></dd>
+        </div>
+        <div <?php if ( ! $work['plane'] ) echo 'hidden'; ?>>
+            <dt>Plane</dt>
+            <dd class="world"><?php echo esc_html( $work['plane'] ); ?></dd>
+        </div>
+        <div>
+            <dt>AI model</dt>
+            <dd id="print-model" aria-live="polite"><?php echo esc_html( $first['model'] ?: 'Unspecified' ); ?></dd>
+        </div>
+    </dl>
+    <div class="choices">
+        <small>Renditions</small>
+        <div class="renditions" role="group" aria-label="Renditions of this scene"></div>
+    </div>
+    <button class="download" data-open="guide"><svg><use href="#download"/></svg>Download</button>
+</div>
+</div>
+<noscript>
+    <p><a href="<?php echo esc_url( $picture['original'] ); ?>" download>Download original</a></p>
+    <?php foreach ( $works as $item ) : ?>
+        <a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
+    <?php endforeach; ?>
+</noscript>
+<dialog id="inspiration" aria-labelledby="sourceHeading">
+    <div class="folio">
+        <button class="mount" data-open="reference" aria-label="Enlarge original card">
+            <img id="scan" src="<?php echo esc_url( $work['card']['original'] ?? '' ); ?>" width="488" height="680" loading="lazy" alt="<?php echo esc_attr( $work['card_name'] . ' by ' . $work['artist'] ); ?>">
+            <svg><use href="#expand"/></svg>
+        </button>
+        <div class="notes">
+            <h2 id="sourceHeading">Inspiration</h2>
+            <h3 id="credit"><?php echo esc_html( $work['card_name'] . ' by ' . $work['artist'] ); ?></h3>
+            <p id="essay"><?php echo esc_html( $work['inspiration'] ); ?></p>
+            <dl>
+                <div><dt>Printing</dt><dd id="printing"></dd></div>
+                <div><dt>Plane</dt><dd id="plane"></dd></div>
+                <div><dt>Card type</dt><dd id="type"></dd></div>
+            </dl>
+            <a class="out" id="spell" href="<?php echo esc_url( $work['link'] ); ?>" target="_blank" rel="noopener">View on Spellbinder <svg><use href="#external"/></svg></a>
+        </div>
+    </div>
+</dialog>
+<dialog id="reference" aria-label="Original card"><img id="largeCard" alt=""></dialog>
+<dialog id="guide" aria-labelledby="printTitle">
+    <small>Download &amp; print</small>
+    <h2 id="printTitle"></h2>
+    <p id="version"></p>
+    <div class="wall"><img id="paper" alt=""></div>
+    <div class="sizes"><label for="width">Print size</label>
+    <div class="select-wrap"><select id="width"><option value="12">12 × 6¾ in</option><option value="16" selected>16 × 9 in</option><option value="20">20 × 11¼ in</option><option value="24">24 × 13½ in</option></select><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></div>
+    <output id="density" for="width"></output></div>
+    <p>All renditions are free. To keep the full composition, select “fit” when ordering a print and leave any extra space as a white border.</p>
+    <a class="save" href="<?php echo esc_url( $picture['original'] ); ?>" download><svg><use href="#download"/></svg>Download 5K PNG <span>5120 × 2880</span></a>
+</dialog>
+<?php endif; ?>
+<?php if ( ! $featured && ! $directory ) : ?>
+<dialog id="viewer" aria-label="Expanded artwork">
+    <div id="canvas"><img id="large" alt="" tabindex="0" role="button" aria-label="Toggle zoom"></div>
+    <div class="viewbar"><button data-step="-1" aria-label="Previous artwork"><svg class="back"><use href="#next"/></svg></button><span id="current" aria-live="polite"></span><button data-step="1" aria-label="Next artwork"><svg><use href="#next"/></svg></button></div>
+</dialog>
+<?php endif; ?>
+</main>
+<footer class="notice">
+    <p>Planar Gallery is unofficial fan content under the <a href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</a>. Wizards of the Coast has not approved or endorsed it.</p>
+    <p>Portions of the materials belong to Wizards of the Coast. © Wizards of the Coast LLC.</p>
+</footer>
+</div>

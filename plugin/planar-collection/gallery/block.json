@@ -1,0 +1,14 @@
+{
+  "apiVersion": 3,
+  "name": "planar/gallery",
+  "title": "Planar Gallery",
+  "category": "media",
+  "icon": "format-gallery",
+  "description": "An immersive viewer for the published artwork collection.",
+  "version": "0.10.0",
+  "attributes": { "view": { "type": "string", "default": "viewer" } },
+  "supports": { "html": false, "multiple": false },
+  "style": "file:./style.css",
+  "editorScript": "file:./editor.js",
+  "viewScript": "file:./view.js"
+}

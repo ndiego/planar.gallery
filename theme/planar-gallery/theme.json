@@ -1,0 +1,12 @@
+{
+  "version": 3,
+  "settings": {
+    "layout": {"contentSize":"720px","wideSize":"1440px"},
+    "appearanceTools":true
+  },
+  "styles": {
+    "color":{"background":"#fbfbf9","text":"#24251f"},
+    "spacing":{"blockGap":"0px","margin":{"top":"0","bottom":"0"}},
+    "typography":{"fontFamily":"Helvetica Neue, Helvetica, Arial, sans-serif","fontSize":"16px","lineHeight":"1.5"}
+  }
+}

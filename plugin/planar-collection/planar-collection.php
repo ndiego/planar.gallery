@@ -1,0 +1,311 @@
+<?php
+/**
+ * Plugin Name: Planar Collection
+ * Description: Artwork records and a server-rendered gallery block.
+ * Version: 0.10.0
+ * Requires at least: 6.6
+ * Requires PHP: 8.1
+ */
+namespace PlanarGallery;
+
+defined( 'ABSPATH' ) || exit;
+
+const TYPE = 'planar_artwork';
+const COLLECTION = 'planar_collection';
+const PLANE = 'planar_plane';
+const FIELDS = [
+    'print_number' => 'integer',
+    'featured_order' => 'integer', 'featured_rendition' => 'string', 'featured_focus' => 'integer',
+    'landscape' => 'integer', 'paladin' => 'integer', 'card' => 'integer',
+    'card_name' => 'string', 'series' => 'string', 'year' => 'integer',
+    'number' => 'string', 'artist' => 'string', 'mana' => 'string',
+    'model' => 'string', 'inspiration' => 'string',
+    'type' => 'string', 'link' => 'string', 'traveler' => 'string',
+];
+
+function register_collection() {
+    register_taxonomy( COLLECTION, TYPE, [
+        'label' => 'Collections', 'labels' => [ 'singular_name' => 'Collection' ],
+        'public' => true, 'show_in_rest' => true, 'rest_base' => 'collections',
+        'rewrite' => [ 'slug' => 'collections', 'with_front' => false ],
+    ] );
+    // Planes organize prints across collections without adding public archives.
+    register_taxonomy( PLANE, TYPE, [
+        'label' => 'Planes', 'labels' => [ 'singular_name' => 'Plane' ],
+        'public' => false, 'show_ui' => true, 'show_admin_column' => true,
+        'show_in_rest' => true, 'rest_base' => 'planes',
+        'rewrite' => false, 'query_var' => false,
+    ] );
+    register_post_type( TYPE, [
+        'label'        => 'Artworks',
+        'labels'       => [ 'singular_name' => 'Artwork' ],
+        'menu_icon'    => 'dashicons-art',
+        'public'       => true,
+        'rewrite'      => [ 'slug' => 'art/%planar_collection%', 'with_front' => false ],
+        'show_in_rest' => true,
+        'rest_base'    => 'artworks',
+        'supports'     => [ 'title', 'editor', 'excerpt', 'custom-fields', 'thumbnail', 'revisions', 'page-attributes' ],
+    ] );
+    foreach ( FIELDS as $name => $type ) {
+        register_post_meta( TYPE, 'pg_' . $name, [
+            'single' => true, 'type' => $type, 'show_in_rest' => true,
+            'revisions_enabled' => true,
+            'sanitize_callback' => 'integer' === $type ? 'absint' : ( 'link' === $name ? __NAMESPACE__ . '\\clean_link' : 'sanitize_text_field' ),
+        ] );
+    }
+    register_post_meta( TYPE, 'pg_renditions', [
+        'type' => 'array', 'single' => true, 'revisions_enabled' => true,
+        'show_in_rest' => [ 'schema' => [
+            'type' => 'array',
+            'items' => [
+                'type' => 'object', 'required' => [ 'slug', 'label', 'media' ],
+                'properties' => [
+                    'slug'  => [ 'type' => 'string', 'pattern' => '^[a-z0-9-]+$' ],
+                    'label' => [ 'type' => 'string', 'minLength' => 1 ],
+                    'media' => [ 'type' => 'integer', 'minimum' => 1 ],
+                    'model' => [ 'type' => 'string' ],
+                ],
+                'additionalProperties' => false,
+            ],
+        ] ],
+    ] );
+    register_block_type( __DIR__ . '/gallery', [ 'render_callback' => __NAMESPACE__ . '\\render_gallery' ] );
+}
+function clean_link( $url ) {
+    return 'https' === wp_parse_url( $url, PHP_URL_SCHEME ) ? esc_url_raw( $url, [ 'https' ] ) : '';
+}
+add_action( 'init', __NAMESPACE__ . '\\register_collection' );
+register_activation_hook( __FILE__, function () {
+    register_collection();
+    flush_rewrite_rules( false );
+} );
+
+// A collection's slug stays independent of its display name and plane.
+function artwork_collection( $post ) {
+    $terms = get_the_terms( $post, COLLECTION );
+    return is_array( $terms ) ? reset( $terms ) : null;
+}
+
+add_filter( 'post_type_link', function ( $url, $post ) {
+    if ( TYPE !== $post->post_type || ! str_contains( $url, '%planar_collection%' ) ) {
+        return $url;
+    }
+    $term = artwork_collection( $post );
+    return $term ? str_replace( '%planar_collection%', $term->slug, $url ) : add_query_arg( [ 'post_type' => TYPE, 'p' => $post->ID ], home_url( '/' ) );
+}, 10, 2 );
+
+// Keep bookmarks to the first collection and its original card-name paths.
+add_action( 'template_redirect', function () {
+    global $wp;
+    $target = null;
+    if ( 'collection' === $wp->request ) {
+        $target = get_term_link( 'odyssey', COLLECTION );
+    } elseif ( preg_match( '~^art/([^/]+)$~', $wp->request, $match ) ) {
+        $ids = get_posts( [
+            'post_type' => TYPE, 'post_status' => 'publish', 'fields' => 'ids', 'numberposts' => 1,
+            'meta_key' => '_pg_legacy_slug', 'meta_value' => $match[1],
+        ] );
+        if ( $ids ) {
+            $target = get_permalink( $ids[0] );
+        }
+    }
+    if ( is_string( $target ) && $target ) {
+        wp_safe_redirect( $target, 301 );
+        exit;
+    }
+}, 1 );
+
+// WordPress can ignore taxonomy constraints for a single post. Never resolve a
+// print under another collection, even when its title matches.
+add_filter( 'pre_handle_404', function ( $handled, $query ) {
+    if ( $query->is_singular( TYPE ) && $query->get( COLLECTION ) ) {
+        $term = $query->post ? artwork_collection( $query->post ) : null;
+        if ( ! $term || $query->get( COLLECTION ) !== $term->slug ) {
+            $query->set_404();
+            status_header( 404 );
+            nocache_headers();
+            add_filter( 'do_redirect_guess_404_permalink', '__return_false' );
+            return true;
+        }
+    }
+    return $handled;
+}, 10, 2 );
+
+function public_image( $id ) {
+    if ( ! $id || ! wp_attachment_is_image( $id ) || ! in_array( get_post_status( $id ), [ 'publish', 'inherit' ], true ) ) {
+        return null;
+    }
+    $meta = wp_get_attachment_metadata( $id );
+    $url  = wp_get_original_image_url( $id );
+    if ( empty( $meta['width'] ) || empty( $meta['height'] ) || ! $url ) {
+        return null;
+    }
+    $sizes = [];
+    foreach ( $meta['sizes'] ?? [] as $key => $size ) {
+        if ( $size['width'] < 300 || empty( $size['height'] ) || abs( $size['width'] / $size['height'] - $meta['width'] / $meta['height'] ) > .01 ) {
+            continue;
+        }
+        $sizes[ $size['width'] ] = wp_get_attachment_image_url( $id, $key );
+    }
+    if ( ! $sizes || $meta['width'] < 5120 ) {
+        $sizes[ $meta['width'] ] = wp_get_attachment_image_url( $id, 'full' );
+    }
+    ksort( $sizes );
+    return [
+        'width'    => (int) $meta['width'],
+        'height'   => (int) $meta['height'],
+        'sizes'    => $sizes,
+        'original' => $url,
+        'alt'      => get_post_meta( $id, '_wp_attachment_image_alt', true ),
+    ];
+}
+
+// Reserve each suffix by slug, even if the rendition is later removed or reordered.
+function rendition_letters( $post_id, $variants ) {
+    $letters = get_post_meta( $post_id, '_pg_rendition_letters', true ) ?: [];
+    foreach ( $variants as $variant ) {
+        $slug = sanitize_key( $variant['slug'] ?? '' );
+        if ( ! $slug || isset( $letters[ $slug ] ) ) {
+            continue;
+        }
+        $suffix = '';
+        for ( $n = count( $letters ) + 1; $n > 0; $n = intdiv( $n - 1, 26 ) ) {
+            $suffix = chr( 97 + ( $n - 1 ) % 26 ) . $suffix;
+        }
+        $letters[ $slug ] = $suffix;
+    }
+    return $letters;
+}
+
+function save_rendition_letters( $meta_id, $post_id, $key, $value ) {
+    if ( 'pg_renditions' === $key && is_array( $value ) && TYPE === get_post_type( $post_id ) ) {
+        update_post_meta( $post_id, '_pg_rendition_letters', rendition_letters( $post_id, $value ) );
+    }
+}
+add_action( 'added_post_meta', __NAMESPACE__ . '\save_rendition_letters', 10, 4 );
+add_action( 'updated_post_meta', __NAMESPACE__ . '\save_rendition_letters', 10, 4 );
+
+function catalog( $term_id = 0, $featured = false ) {
+    $args = [
+        'post_type' => TYPE, 'post_status' => 'publish', 'has_password' => false,
+        'posts_per_page' => -1, 'orderby' => [ 'menu_order' => 'ASC', 'ID' => 'ASC' ],
+    ];
+    if ( $term_id ) {
+        $args['tax_query'] = [ [ 'taxonomy' => COLLECTION, 'terms' => [ $term_id ] ] ];
+    }
+    if ( $featured ) {
+        $args['meta_key'] = 'pg_featured_order';
+        $args['meta_value'] = 0;
+        $args['meta_compare'] = '>';
+        $args['meta_type'] = 'NUMERIC';
+        $args['orderby'] = [ 'meta_value_num' => 'ASC', 'ID' => 'ASC' ];
+    }
+    $works = [];
+    foreach ( get_posts( $args ) as $post ) {
+        $term = artwork_collection( $post );
+        if ( ! $term || ( $term_id && $term->term_id !== $term_id ) ) {
+            continue;
+        }
+        $planes = get_the_terms( $post, PLANE );
+        $entry = [
+            'collection' => $term->name, 'collection_url' => get_term_link( $term ),
+            'plane' => is_array( $planes ) ? implode( ', ', wp_list_pluck( $planes, 'name' ) ) : '',
+            'url' => get_permalink( $post ), 'title' => $post->post_title,
+            'description' => wp_strip_all_tags( $post->post_excerpt ),
+        ];
+        foreach ( FIELDS as $name => $type ) {
+            $value = get_post_meta( $post->ID, 'pg_' . $name, true );
+            $entry[ $name ] = 'card' === $name ? public_image( (int) $value ) : $value;
+        }
+        $renditions = get_post_meta( $post->ID, 'pg_renditions', true );
+        if ( ! is_array( $renditions ) || ! $renditions ) {
+            $renditions = [
+                [ 'slug' => 'landscape', 'label' => 'Landscape', 'media' => $entry['landscape'] ],
+                [ 'slug' => 'paladin', 'label' => 'Paladin', 'media' => $entry['paladin'] ],
+            ];
+        }
+        $number = $entry['print_number'] ? sprintf( '%02d', $entry['print_number'] ) : '';
+        $entry['print_code'] = $number;
+        unset( $entry['landscape'], $entry['paladin'] );
+        $entry['renditions'] = [];
+        foreach ( $renditions as $variant ) {
+            if ( empty( $variant['slug'] ) || empty( $variant['label'] ) || empty( $variant['media'] ) ) {
+                continue;
+            }
+            $slug = sanitize_key( $variant['slug'] );
+            $image = public_image( absint( $variant['media'] ) );
+            if ( ! $slug || ! $image || in_array( $slug, array_column( $entry['renditions'], 'slug' ), true ) ) {
+                continue;
+            }
+            $entry['renditions'][] = [
+                'slug' => $slug, 'label' => sanitize_text_field( $variant['label'] ),
+                'model' => sanitize_text_field( $variant['model'] ?? '' ) ?: $entry['model'],
+                'image' => $image,
+            ];
+        }
+        if ( $entry['renditions'] ) {
+            $letters = rendition_letters( $post->ID, $entry['renditions'] );
+            $lettered = $number && count( $entry['renditions'] ) > 1;
+            foreach ( $entry['renditions'] as $i => $variant ) {
+                $code = $number . ( $lettered ? strtoupper( $letters[ $variant['slug'] ] ) : '' );
+                $entry['renditions'][ $i ]['print_code'] = $code;
+                $entry['renditions'][ $i ]['print_label'] = $code ? 'Print ' . $code : '';
+            }
+            $works[ $post->ID ] = $entry;
+        }
+    }
+    return $works;
+}
+
+function featured_works() {
+    $works = catalog( 0, true );
+    if ( ! $works ) {
+        $works = array_slice( catalog(), 0, 1, true );
+    }
+    // Send just the chosen preview and links to the homepage.
+    foreach ( $works as $id => $item ) {
+        $variants = $item['renditions'];
+        $selected = array_search( $item['featured_rendition'], array_column( $variants, 'slug' ), true );
+        $variant = $variants[ $selected ?: 0 ];
+        $works[ $id ] = [
+            'title' => $item['title'],
+            'focus' => is_numeric( $item['featured_focus'] ) ? min( 100, max( 0, (int) $item['featured_focus'] ) ) : 50,
+            'url' => $item['url'] . ( $selected ? '#' . $variant['slug'] : '' ),
+            'collection' => $item['collection'], 'collection_url' => $item['collection_url'],
+            'image' => [
+                'width' => $variant['image']['width'], 'height' => $variant['image']['height'],
+                'sizes' => $variant['image']['sizes'], 'alt' => $variant['image']['alt'] ?: $item['description'],
+            ],
+        ];
+    }
+    return $works;
+}
+
+function render_gallery( $attributes ) {
+    $featured = 'featured' === ( $attributes['view'] ?? 'viewer' );
+    $directory = 'collections' === ( $attributes['view'] ?? 'viewer' );
+    $collection = is_tax( COLLECTION );
+    $term = $collection ? get_queried_object() : ( is_singular( TYPE ) ? artwork_collection( get_queried_object_id() ) : null );
+    $works = $featured ? featured_works() : catalog( $term ? $term->term_id : 0 );
+    if ( ! $works ) {
+        return '<main><p>No artworks are on view.</p></main>';
+    }
+    $id = is_singular( TYPE ) ? get_queried_object_id() : array_key_first( $works );
+    if ( ! isset( $works[ $id ] ) ) {
+        return '<main><p>This artwork is unavailable.</p></main>';
+    }
+    if ( ! $featured && ! $directory && ! $term ) {
+        $current = $works[ $id ]['collection_url'];
+        $works = array_filter( $works, static fn ( $item ) => $item['collection_url'] === $current );
+    }
+    $initial = array_search( $id, array_keys( $works ), true );
+    $work = $works[ $id ];
+    $picture = $featured ? $work['image'] : $work['renditions'][0]['image'];
+    $srcset = [];
+    foreach ( $picture['sizes'] as $width => $url ) {
+        $srcset[] = $url . ' ' . $width . 'w';
+    }
+    ob_start();
+    include __DIR__ . '/gallery/template.php';
+    return ob_get_clean();
+}

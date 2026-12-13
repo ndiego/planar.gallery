@@ -501,10 +501,17 @@ function visit(i, version = edition.slug) {
   if (url !== location.href) history.pushState(null, '', url);
   render();
 }
-function sizeGuide() {
-  const width = Number($('#width').value);
-  $('#density').value = Math.round(edition.image.width / width) + ' ppi';
-  $('#paper').style.width = (width * 3.25) + '%';
+function updatePrintGuide({width,height}) {
+  const cm = inches => (inches * 2.54).toFixed(1);
+  const rows = $('#guide tbody');
+  rows.replaceChildren();
+  for (const inches of [12,16,20,24]) {
+    const tall = inches * height / width;
+    const row = rows.insertRow();
+    row.insertCell().textContent = inches + ' × ' + Number(tall.toFixed(2));
+    row.insertCell().textContent = cm(inches) + ' × ' + cm(tall);
+    row.insertCell().textContent = Math.round(width / inches);
+  }
 }
 function expanded() {
   showExpanded(edition.image,entries[index].title+'  /  '+edition.label,entries[index].focus,$('#scene').currentSrc);
@@ -577,7 +584,6 @@ function render() {
   $('.collection-name').href = work.collection_url;
   const picture = edition.image;
   const name = work.title + ' — ' + edition.label;
-  const disclosure = 'AI-generated' + (edition.model ? ' with ' + edition.model : '');
   document.title = name + ' · Planar Gallery';
   const scene = $('#scene');
   scene.width = picture.width;
@@ -599,14 +605,15 @@ function render() {
   text('#print-model', edition.model || 'Unspecified');
   showRenditions(work);
   const notes = $('#notes');
-  notes.hidden = !work.card && !work.inspiration;
+  notes.closest('div').hidden = !work.card && !work.inspiration;
+  notes.textContent = work.credit || 'View details';
   $('.mount').hidden = !work.card;
   if (work.card) {
     $('#scan').src = work.card.original;
     if ($('#reference').open) $('#largeCard').src = work.card.original;
-    $('#largeCard').alt = $('#scan').alt = work.card_name + ' by ' + work.artist;
+    $('#largeCard').alt = $('#scan').alt = work.credit;
   }
-  text('#credit', [work.card_name,work.artist].filter(Boolean).join(' by '));
+  text('#credit', work.credit);
   text('#essay',work.inspiration || work.description);
   for (const [id,values] of Object.entries({
     printing:[work.series,work.year,work.number && '#'+work.number],
@@ -618,11 +625,12 @@ function render() {
   }
   $('#spell').hidden = !work.link;
   if (work.link) $('#spell').href = work.link;
-  $('.save').href = picture.original;
-  $('.save').download = name.replace(' — ', '-') + '-5K.png';
+  const download = $('#guide .download');
+  download.href = picture.original;
+  download.download = name.replace(' — ', '-') + '-5K.png';
   text('#printTitle', work.title);
-  text('#version', edition.label+'  ·  '+disclosure);
-  sizeGuide();
+  text('#version', edition.label+'  ·  '+picture.width+' × '+picture.height+' px  ·  AI-generated');
+  updatePrintGuide(picture);
   if ($('#guide').open) $('#paper').src = imageURL(picture,960);
   if ($('#viewer').open) expanded();
 }
@@ -645,7 +653,6 @@ for (const button of root.querySelectorAll('[data-step]')) {
     }
   };
 }
-$('#width').onchange = sizeGuide;
 document.addEventListener('keydown', e => {
   if (editing(e) || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]')) return;
   if (e.key === 'ArrowLeft') visit(index - 1);

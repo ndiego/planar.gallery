@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Planar Collection
  * Description: Artwork records and a server-rendered gallery block.
- * Version: 0.13.0
+ * Version: 0.13.1
  * Requires at least: 6.6
  * Requires PHP: 8.1
  */
@@ -220,6 +220,7 @@ function catalog( $term_id = 0, $featured = false ) {
             $value = get_post_meta( $post->ID, 'pg_' . $name, true );
             $entry[ $name ] = 'card' === $name ? public_image( (int) $value ) : $value;
         }
+        $entry['credit'] = implode( ' by ', array_filter( [ $entry['card_name'], $entry['artist'] ] ) );
         $renditions = get_post_meta( $post->ID, 'pg_renditions', true );
         if ( ! is_array( $renditions ) || ! $renditions ) {
             $renditions = [

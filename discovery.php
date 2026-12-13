@@ -58,6 +58,25 @@ function artwork_schema( $work ) {
     return $data;
 }
 
+// Jetpack replaces the WordPress sitemap on hosted sites. Its default
+// page list omits both custom post types and collection archives.
+add_filter( 'jetpack_sitemap_post_types', static function ( $types ) {
+    if ( ! in_array( TYPE, $types, true ) ) {
+        $types[] = TYPE;
+    }
+    return $types;
+} );
+
+add_filter( 'jetpack_page_sitemap_other_urls', static function ( $urls ) {
+    $collections = array_unique( array_column( catalog(), 'collection_url' ) );
+    foreach ( $collections as $url ) {
+        if ( is_string( $url ) && ! in_array( $url, $urls, true ) ) {
+            $urls[] = $url;
+        }
+    }
+    return $urls;
+} );
+
 // Gallery pages without a singular post do not get a canonical from core.
 add_action( 'wp_head', static function () {
     if ( is_singular() || is_paged() || is_feed() || is_404() ) {

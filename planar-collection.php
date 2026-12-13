@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Planar Collection
  * Description: Artwork records and a server-rendered gallery block.
- * Version: 0.11.1
+ * Version: 0.12.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  */
@@ -11,6 +11,7 @@ namespace PlanarGallery;
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/discovery.php';
+require_once __DIR__ . '/abilities.php';
 
 const TYPE = 'planar_artwork';
 const COLLECTION = 'planar_collection';
@@ -301,6 +302,14 @@ function render_gallery( $attributes ) {
         $works = array_filter( $works, static fn ( $item ) => $item['collection_url'] === $current );
     }
     $initial = array_search( $id, array_keys( $works ), true );
+    // Keep the same structured data after Previous, Next or browser Back.
+    if ( ! $featured && ! $directory && ! $collection ) {
+        foreach ( $works as $key => $entry ) {
+            if ( $key !== $id ) {
+                $works[ $key ]['schema'] = artwork_schema( $entry );
+            }
+        }
+    }
     $work = $works[ $id ];
     $picture = $featured ? $work['image'] : $work['renditions'][0]['image'];
     $srcset = [];

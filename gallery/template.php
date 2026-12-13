@@ -10,7 +10,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
     <a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">Planar Gallery</a>
     <nav class="links">
         <a class="collection-link" href="<?php echo esc_url( home_url( '/collections/' ) ); ?>" <?php if ( $directory ) echo 'aria-current="page"'; ?>>Collections</a>
-        <button data-open="about">About</button>
+        <button data-open="about" aria-haspopup="dialog">About</button>
     </nav>
 </header>
 <dialog id="about" aria-labelledby="project">
@@ -33,9 +33,9 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
 <?php else : $first = $work['renditions'][0]; ?>
 <div class="exhibit">
 <div class="stage">
-    <button class="art" data-open="viewer" aria-label="Expand <?php echo esc_attr( $work['title'] . '. ' . $picture['alt'] ); ?>">
+    <button class="art" data-open="viewer" aria-haspopup="dialog" aria-label="Expand <?php echo esc_attr( $work['title'] . '. ' . $picture['alt'] ); ?>">
         <img id="scene" src="<?php echo esc_url( $picture['sizes'][1600] ?? end( $picture['sizes'] ) ); ?>"
-          sizes="93vw" srcset="<?php echo esc_attr( implode( ', ', $srcset ) ); ?>"
+          sizes="(max-width: 720px) 90vw, (max-width: 940px) 92vw, calc(min(91vw, 1720px) - clamp(286px, 22vw, 358px) - clamp(40px, 4.4vw, 92px))" srcset="<?php echo esc_attr( implode( ', ', $srcset ) ); ?>"
           alt="<?php echo esc_attr( $picture['alt'] ); ?>" width="<?php echo (int) $picture['width']; ?>" height="<?php echo (int) $picture['height']; ?>" fetchpriority="high">
         <span class="expand" aria-hidden="true"><svg><use href="#expand"/></svg></span>
     </button>
@@ -72,7 +72,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
         <small>Renditions</small>
         <div class="renditions" role="group" aria-label="Renditions of this scene"></div>
     </div>
-    <button class="download" data-open="guide"><svg><use href="#download"/></svg>Download</button>
+    <button class="download" data-open="guide" aria-haspopup="dialog"><svg><use href="#download"/></svg>Download</button>
 </div>
 </div>
 <noscript>
@@ -85,8 +85,8 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
 </noscript>
 <dialog id="inspiration" aria-labelledby="sourceHeading">
     <div class="folio">
-        <button class="mount" data-open="reference" aria-label="Enlarge original card">
-            <img id="scan" src="<?php echo esc_url( $work['card']['original'] ?? '' ); ?>" width="488" height="680" loading="lazy" alt="<?php echo esc_attr( $work['card_name'] . ' by ' . $work['artist'] ); ?>">
+        <button class="mount" data-open="reference" aria-haspopup="dialog" aria-label="Enlarge original card">
+            <img id="scan" <?php if ( $work['card'] ) : ?>src="<?php echo esc_url( $work['card']['original'] ); ?>"<?php endif; ?> width="488" height="680" loading="lazy" alt="<?php echo esc_attr( $work['card_name'] . ' by ' . $work['artist'] ); ?>">
             <svg><use href="#expand"/></svg>
         </button>
         <div class="notes">
@@ -117,7 +117,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
 <?php endif; ?>
 <?php if ( ! $featured && ! $directory ) : ?>
 <dialog id="viewer" aria-label="Expanded artwork">
-    <div id="canvas"><img id="large" alt="" tabindex="0" role="button" aria-label="Toggle zoom"></div>
+    <div id="canvas"><img id="large" alt="" tabindex="0" role="button" aria-label="Toggle zoom" aria-pressed="false"></div>
     <div class="viewbar"><button data-step="-1" aria-label="Previous artwork"><svg class="back"><use href="#next"/></svg></button><span id="current" aria-live="polite"></span><button data-step="1" aria-label="Next artwork"><svg><use href="#next"/></svg></button></div>
 </dialog>
 <?php endif; ?>

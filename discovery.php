@@ -17,39 +17,45 @@ function gallery_schema( $works, $work, $featured, $archive ) {
             ];
         }
     } else {
-        $data += [
-            '@type' => 'VisualArtwork', '@id' => $work['url'] . '#artwork',
-            'name' => $work['title'], 'url' => $work['url'],
-            'description' => $work['description'], 'artMedium' => 'AI-generated digital art',
-            'isAccessibleForFree' => true, 'identifier' => $work['print_code'],
-            'isPartOf' => [ '@type' => 'CollectionPage', 'name' => $work['collection'], 'url' => $work['collection_url'] ],
-            'image' => [],
-        ];
-        if ( $work['plane'] ) {
-            $data['about'] = [ '@type' => 'Place', 'name' => $work['plane'] ];
-        }
-        if ( $work['link'] ) {
-            $data['isBasedOn'] = array_filter( [
-                '@type' => 'CreativeWork', 'url' => $work['link'], 'name' => $work['card_name'],
-                'creator' => $work['artist'] ? [ '@type' => 'Person', 'name' => $work['artist'] ] : null,
-                'identifier' => $work['series'] && $work['number'] ? $work['series'] . ' #' . $work['number'] : null,
-            ] );
-        }
-        foreach ( $work['renditions'] as $variant ) {
-            $image = $variant['image'];
-            $data['image'][] = [
-                '@type' => 'ImageObject', 'identifier' => $variant['print_code'],
-                'name' => $variant['label'], 'url' => $work['url'] . '#' . $variant['slug'],
-                'contentUrl' => $image['original'], 'caption' => $image['alt'],
-                'thumbnailUrl' => $image['sizes'][960] ?? reset( $image['sizes'] ),
-                'width' => $image['width'], 'height' => $image['height'],
-                'digitalSourceType' => 'https://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia',
-                'description' => $variant['model'] ? 'AI-generated with ' . $variant['model'] : 'AI-generated',
-            ];
-        }
+        $data = artwork_schema( $work );
     }
     echo '<script type="application/ld+json" class="planar-catalog">' .
         wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . '</script>';
+}
+
+function artwork_schema( $work ) {
+    $data = [ '@context' => 'https://schema.org' ];
+    $data += [
+        '@type' => 'VisualArtwork', '@id' => $work['url'] . '#artwork',
+        'name' => $work['title'], 'url' => $work['url'],
+        'description' => $work['description'], 'artMedium' => 'AI-generated digital art',
+        'isAccessibleForFree' => true, 'identifier' => $work['print_code'],
+        'isPartOf' => [ '@type' => 'CollectionPage', 'name' => $work['collection'], 'url' => $work['collection_url'] ],
+        'image' => [],
+    ];
+    if ( $work['plane'] ) {
+        $data['about'] = [ '@type' => 'Place', 'name' => $work['plane'] ];
+    }
+    if ( $work['link'] ) {
+        $data['isBasedOn'] = array_filter( [
+            '@type' => 'CreativeWork', 'url' => $work['link'], 'name' => $work['card_name'],
+            'creator' => $work['artist'] ? [ '@type' => 'Person', 'name' => $work['artist'] ] : null,
+            'identifier' => $work['series'] && $work['number'] ? $work['series'] . ' #' . $work['number'] : null,
+        ] );
+    }
+    foreach ( $work['renditions'] as $variant ) {
+        $image = $variant['image'];
+        $data['image'][] = [
+            '@type' => 'ImageObject', 'identifier' => $variant['print_code'],
+            'name' => $variant['label'], 'url' => $work['url'] . '#' . $variant['slug'],
+            'contentUrl' => $image['original'], 'caption' => $image['alt'],
+            'thumbnailUrl' => $image['sizes'][960] ?? reset( $image['sizes'] ),
+            'width' => $image['width'], 'height' => $image['height'],
+            'digitalSourceType' => 'https://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia',
+            'description' => $variant['model'] ? 'AI-generated with ' . $variant['model'] : 'AI-generated',
+        ];
+    }
+    return $data;
 }
 
 // Supply a web-size image to social crawlers instead of the 5K download.

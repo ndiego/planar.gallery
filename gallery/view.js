@@ -3,6 +3,7 @@ const root = document.querySelector('.planar[data-works]');
 if (!root) return;
 const entries = JSON.parse(root.dataset.works);
 const $ = s => root.querySelector(s);
+const editing = e => e.target.isContentEditable || e.target.closest?.('input,select,textarea,[role=textbox]');
 const text = (selector, value) => $(selector).textContent = value;
 const imageURL = (image, size) => {
   const sizes = image.sizes;
@@ -103,7 +104,7 @@ if ($('.featured')) {
     button.onclick = () => step(Number(button.dataset.step));
   }
   document.addEventListener('keydown',e=>{
-    if (e.target === pan || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]')) return;
+    if (editing(e) || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]')) return;
     if (e.key === 'ArrowLeft') step(-1);
     if (e.key === 'ArrowRight') step(1);
   });
@@ -115,22 +116,38 @@ if ($('.featured')) {
 }
 
 let zoomSource;
-function showExpanded(url,alt,source,title) {
-  zoomSource = source;
+function resetZoom() {
   $('#canvas').classList.remove('zoom');
-  $('#large').src = url;
-  $('#large').alt = alt;
+  $('#large').setAttribute('aria-pressed','false');
+}
+function showExpanded(image,title) {
+  const large = $('#large');
+  zoomSource = image.original;
+  resetZoom();
+  large.width = image.width;
+  large.height = image.height;
+  large.style.setProperty('--native-width',image.width+'px');
+  large.style.setProperty('--image-ratio',image.width / image.height);
+  large.sizes = 'min(100vw, calc((100svh - 62px) * '+(image.width / image.height)+'))';
+  large.srcset = image.set || Object.entries(image.sizes).map(([w,url])=>url+' '+w+'w').join(', ');
+  large.src = image.src || imageURL(image,1600);
+  large.alt = image.alt;
+  large.setAttribute('aria-label','Toggle zoom. '+(image.alt || title));
   text('#current',title);
 }
-$('#viewer').onclose = () => $('#canvas').classList.remove('zoom');
+$('#viewer').onclose = resetZoom;
 $('#large').onclick = e => {
   const area = $('#canvas');
   const rect = e.currentTarget.getBoundingClientRect();
   const x = e.detail ? (e.clientX - rect.left) / rect.width : .5;
   const y = e.detail ? (e.clientY - rect.top) / rect.height : .5;
-  if (area.classList.toggle('zoom')) {
-    $('#large').src = zoomSource;
-    area.scrollTo(x * 5120 - area.clientWidth/2, y * 2880 - area.clientHeight/2);
+  const zoomed = area.classList.toggle('zoom');
+  const large = e.currentTarget;
+  large.setAttribute('aria-pressed',String(zoomed));
+  if (zoomed) {
+    large.src = zoomSource;
+    large.removeAttribute('srcset');
+    area.scrollTo(x * large.offsetWidth - area.clientWidth/2, y * large.offsetHeight - area.clientHeight/2);
   }
 };
 $('#large').onkeydown = e => {
@@ -143,7 +160,7 @@ if ($('.works-grid')) {
   function browse(step) {
     active = (active+step+prints.length)%prints.length;
     const {variant,title} = prints[active];
-    showExpanded(variant.preview,variant.alt,variant.original,title+'  /  '+variant.label);
+    showExpanded(variant,title+'  /  '+variant.label);
   }
   for (const button of root.querySelectorAll('#viewer [data-step]')) {
     button.onclick = () => browse(Number(button.dataset.step));
@@ -200,11 +217,11 @@ function visit(i, version = edition.slug) {
 }
 function sizeGuide() {
   const width = Number($('#width').value);
-  $('#density').value = Math.round(5120 / width) + ' ppi';
+  $('#density').value = Math.round(edition.image.width / width) + ' ppi';
   $('#paper').style.width = (width * 3.25) + '%';
 }
 function expanded() {
-  showExpanded(imageURL(edition.image,3840), $('#scene').alt, edition.image.original, entries[index].title+'  /  '+edition.label);
+  showExpanded(edition.image,entries[index].title+'  /  '+edition.label);
 }
 function showRenditions(work) {
   const strip = $('.renditions');
@@ -240,10 +257,30 @@ function showRenditions(work) {
     if (active) strip.scrollLeft = button.offsetLeft - (strip.clientWidth - button.offsetWidth)/2;
   }
 }
+const catalog = $('.planar-catalog');
+const initialSchema = catalog?.textContent;
+function syncMetadata(work) {
+  if (catalog) catalog.textContent = work.schema ? JSON.stringify(work.schema).replaceAll('<','\\u003c') : initialSchema;
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical) canonical.href = work.url;
+  const preview = work.renditions[0].image;
+  const image = imageURL(preview,1600);
+  const tags = {
+    'description':work.description, 'og:description':work.description, 'twitter:description':work.description,
+    'og:url':work.url, 'og:title':work.title+' · Planar Gallery', 'twitter:title':work.title+' · Planar Gallery',
+    'og:image':image, 'twitter:image':image, 'og:image:alt':preview.alt, 'twitter:image:alt':preview.alt
+  };
+  for (const [key,value] of Object.entries(tags)) {
+    const tag = document.querySelector('meta[property="'+key+'"],meta[name="'+key+'"]');
+    if (tag) tag.content = value;
+  }
+}
 function render() {
+  const previousIndex = index;
   const pos = entries.findIndex(w => new URL(w.url).pathname === location.pathname);
   index = pos === -1 ? Number(root.dataset.initial) : pos;
   const work = entries[index];
+  if (previousIndex !== undefined && previousIndex !== index) syncMetadata(work);
   edition = work.renditions.find(r => r.slug === location.hash.slice(1)) || work.renditions[0];
   $('.collection-name').href = work.collection_url;
   const picture = edition.image;
@@ -251,6 +288,8 @@ function render() {
   const disclosure = 'AI-generated' + (edition.model ? ' with ' + edition.model : '');
   document.title = name + ' · Planar Gallery';
   const scene = $('#scene');
+  scene.width = picture.width;
+  scene.height = picture.height;
   scene.alt = picture.alt || work.description;
   const srcset = Object.entries(picture.sizes).map(([w,url])=>url+' '+w+'w').join(', ');
   if (scene.srcset !== srcset) {
@@ -291,6 +330,7 @@ function render() {
   $('.save').download = name.replace(' — ', '-') + '-5K.png';
   text('#printTitle', work.title);
   text('#version', edition.label+'  ·  '+disclosure);
+  sizeGuide();
   if ($('#guide').open) $('#paper').src = imageURL(picture,960);
   if ($('#viewer').open) expanded();
 }
@@ -315,12 +355,11 @@ for (const button of root.querySelectorAll('[data-step]')) {
 }
 $('#width').onchange = sizeGuide;
 document.addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]:not(#viewer)') || $('#canvas.zoom') && $('#viewer').open) return;
+  if (editing(e) || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]:not(#viewer)') || $('#canvas.zoom') && $('#viewer').open) return;
   if (e.key === 'ArrowLeft') visit(index - 1);
   if (e.key === 'ArrowRight') visit(index + 1);
 });
 window.addEventListener('popstate', render);
-sizeGuide();
 render();
 enableSwipe($('.art'),delta=>visit(index+delta));
 })();

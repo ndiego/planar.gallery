@@ -14,7 +14,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
         <button data-open="about" aria-haspopup="dialog">About</button>
     </nav>
 </header>
-<dialog id="about" aria-labelledby="project">
+<dialog id="about" aria-labelledby="project" autofocus>
     <h2 id="project">Planar Gallery</h2>
     <p>Planar Gallery explores the planes of <em>Magic: The Gathering</em> through landscape studies. Each collection draws on existing card art to reimagine the terrain, light, and atmosphere of these worlds.</p>
     <p>All images are AI-generated and free to download and print. The model is listed below each title. Open Inspiration to see the original card art and illustrator credits.</p>
@@ -87,7 +87,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
         <a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
     <?php endforeach; ?>
 </noscript>
-<dialog id="inspiration" aria-labelledby="sourceHeading">
+<dialog id="inspiration" aria-labelledby="sourceHeading" autofocus>
     <div class="folio">
         <button class="mount" data-open="reference" aria-haspopup="dialog" aria-label="Enlarge original card" aria-describedby="scan">
             <img id="scan" <?php if ( $work['card'] ) : ?>src="<?php echo esc_url( $work['card']['original'] ); ?>"<?php endif; ?> width="488" height="680" loading="lazy" alt="<?php echo esc_attr( $work['credit'] ); ?>">
@@ -106,8 +106,8 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
         </div>
     </div>
 </dialog>
-<dialog id="reference" aria-label="Original card"><img id="largeCard" alt=""></dialog>
-<dialog id="guide" aria-labelledby="printTitle">
+<dialog id="reference" aria-label="Original card" autofocus><img id="largeCard" alt=""></dialog>
+<dialog id="guide" aria-labelledby="printTitle" autofocus>
     <small>Download &amp; print</small>
     <h2 id="printTitle"></h2>
     <p id="version"></p>
@@ -124,7 +124,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
 </dialog>
 <?php endif; ?>
 <?php if ( ! $featured && ! $directory ) : ?>
-<dialog id="viewer" aria-label="Expanded artwork" aria-describedby="current">
+<dialog id="viewer" aria-label="Expanded artwork" aria-describedby="current" autofocus>
     <div id="canvas" tabindex="0" role="group" aria-label="Artwork" aria-describedby="viewer-help">
         <img id="large" alt="" draggable="false">
     </div>

@@ -22,12 +22,17 @@ for (const modal of root.querySelectorAll('dialog')) {
     if (e.target === modal && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) modal.close();
   };
 }
+function openDialog(dialog) {
+  dialog.showModal();
+  // Some browsers still focus the first control despite autofocus on the dialog.
+  if (document.activeElement !== dialog) dialog.focus({preventScroll:true});
+}
 for (const button of root.querySelectorAll('[data-open]')) {
   button.onclick = () => {
     if (button.dataset.open === 'viewer') return expanded();
     if (button.dataset.open === 'guide') $('#paper').src = imageURL(edition.image,960);
     if (button.dataset.open === 'reference') $('#largeCard').src = $('#scan').src;
-    $('#'+button.dataset.open).showModal();
+    openDialog($('#'+button.dataset.open));
   };
 }
 
@@ -228,7 +233,7 @@ const showExpanded = (() => {
 
   function showExpanded(image,title,point,preview) {
     const opening = !viewer.open;
-    if (opening) viewer.showModal();
+    if (opening) openDialog(viewer);
     resetInput();
     viewer.classList.remove('quiet');
     const next = new Image(image.width,image.height);

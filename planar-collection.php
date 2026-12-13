@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Planar Collection
  * Description: Artwork records and a server-rendered gallery block.
- * Version: 0.14.0
+ * Version: 0.14.1
  * Requires at least: 6.6
  * Requires PHP: 8.1
  */

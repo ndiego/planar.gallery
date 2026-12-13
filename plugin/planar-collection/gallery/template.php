@@ -94,7 +94,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
             <h2 id="sourceHeading">Inspiration</h2>
             <h3 id="credit"><?php echo esc_html( $work['card_name'] . ' by ' . $work['artist'] ); ?></h3>
             <p id="essay"><?php echo esc_html( $work['inspiration'] ); ?></p>
-            <dl>
+            <dl class="print-details">
                 <div><dt>Printing</dt><dd id="printing"><?php echo esc_html( $work['series'] . ' #' . $work['number'] . ' (' . $work['year'] . ')' ); ?></dd></div>
                 <div><dt>Plane</dt><dd id="plane"><?php echo esc_html( $work['plane'] ); ?></dd></div>
                 <div><dt>Card type</dt><dd id="type"><?php echo esc_html( $work['type'] ); ?></dd></div>

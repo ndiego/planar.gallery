@@ -23,3 +23,9 @@ $check( $page['artworks'] === array_slice( $result['artworks'], 2, 2 ), 'Unexpec
 $check( 0 === $ability->execute( [ 'collection' => 'missing' ] )['total'], 'Invalid collection widened the search.' );
 $check( is_wp_error( $ability->execute( [ 'per_page' => 26 ] ) ), 'Page size limit ignored.' );
 WP_CLI::success( 'Catalog permissions, credits, renditions, collection filtering and pagination verified.' );
+
+$types = apply_filters( 'jetpack_sitemap_post_types', [ 'post', 'page' ] );
+$check( in_array( 'planar_artwork', $types, true ), 'Artworks missing from Jetpack sitemap.' );
+$urls = apply_filters( 'jetpack_page_sitemap_other_urls', [] );
+$check( [ home_url( '/collections/odyssey/' ) ] === $urls, 'Expected exactly one collection URL.' );
+WP_CLI::success( 'Jetpack artwork and collection sitemap hooks verified.' );

@@ -5,7 +5,7 @@
   "category": "media",
   "icon": "format-gallery",
   "description": "An immersive viewer for the published artwork collection.",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "attributes": { "view": { "type": "string", "default": "viewer" } },
   "supports": { "html": false, "multiple": false },
   "style": "file:./style.css",

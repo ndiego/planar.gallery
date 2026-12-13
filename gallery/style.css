@@ -56,9 +56,7 @@
 .planar small{font-size:11px;font-weight:530;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 .planar :is(h2,h3){font-size:clamp(24px,2.15vw,34px);margin:12px 0 20px}
 .planar #essay{color:#4c4d48;font-size:14px;line-height:1.65;letter-spacing:-.018em;text-wrap:pretty}
-.planar .notes dl{margin:28px 0;font-size:13px}
-.planar .notes dl div{display:grid;grid-template-columns:32% 1fr;padding:12px 0;border-top:1px solid var(--line)}
-.planar .notes dl div:last-child{border-bottom:1px solid var(--line)}
+.planar .notes dl{margin:28px 0}
 .planar dt{color:var(--muted)}
 .planar .out{font-size:13px;font-weight:510;gap:6px;border-bottom:1px solid var(--underline);padding-bottom:2px}
 .planar .out svg{width:14px;height:14px}
@@ -246,7 +244,6 @@ body:has(.planar dialog[open]){overflow:hidden}
  .planar .notes{padding:24px}
  #credit{font-size:20px;margin:8px 0 12px}
  .planar .notes dl{margin:18px 0}
- .planar .notes dl div{padding:9px 0}
  .planar .sizes{gap:10px}
  .planar .viewbar{font-size:12px;gap:10px;text-align:center}
 }

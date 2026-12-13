@@ -17,7 +17,7 @@
 .planar svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .planar img{display:block;max-width:100%;height:auto}
 .planar :where(header,.featured,.exhibit,.collection-bar,.directory,.works-grid,.notice){width:var(--page);margin-inline:auto}
-.planar :is(nav,.sizes,.viewbar,.collection-bar){display:flex;align-items:center;justify-content:space-between}
+.planar :is(nav,.viewbar,.collection-bar){display:flex;align-items:center;justify-content:space-between}
 .planar header{min-height:var(--header);display:flex;align-items:center;justify-content:space-between}
 .planar .brand{font-size:20px;font-weight:570;line-height:1.15;letter-spacing:-.058em}
 .planar .links{grid-column:3;justify-self:end;gap:clamp(22px,2.5vw,40px);font-size:13px;font-weight:500}
@@ -31,11 +31,7 @@
 #scene{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
 .planar .title,.planar h2,.planar h3,.planar h1{font-weight:510;letter-spacing:-.045em;line-height:1.2}
 .planar #version,.planar .collection-bar p{margin-top:6px;font-size:12.5px;letter-spacing:-.012em;color:var(--muted)}
-.planar .dock>button{min-height:44px;padding:0 20px;border-radius:24px;font-size:13px;font-weight:490}
-#notes{align-self:flex-start;margin-top:16px;border:1px solid #c7c7bf;background:transparent;transition:color .2s,background .2s,border-color .2s}
-#notes:hover{border-color:#ab9079;background:#f5f1eb;color:#78563d}
-#notes svg{width:16px;height:16px}
-.planar .download{margin-top:20px;background:var(--ink);color:white}
+.planar .download{width:100%;min-height:44px;margin-top:20px;padding:0 20px;border-radius:24px;font-size:13px;font-weight:490;background:var(--ink);color:white}
 .planar .download:hover{background:#494a44;color:white}
 .renditions{position:relative;display:flex;gap:18px;overflow:auto;max-width:100%;scrollbar-width:thin;padding:5px}
 .planar .renditions button{white-space:nowrap;flex-shrink:0;color:var(--muted);font-size:13px;font-weight:460;gap:10px;min-height:42px}
@@ -82,14 +78,17 @@ body:has(.planar dialog[open]){overflow:hidden}
 #guide #version{margin:6px 0 22px}
 .wall{background:#e2e0da;display:grid;place-items:center;aspect-ratio:1.9}
 #paper{width:62%;border:8px solid #fffcf6;outline:4px solid #38312b;box-shadow:2px 8px 12px #30291e50}
-.planar .sizes{margin:22px 0 14px;gap:16px;font-size:13px;font-weight:480}
-.planar .select-wrap{position:relative;flex:1}
-.planar select{width:100%;border:1px solid #cfcfca;border-radius:3px;background:transparent;padding:0 40px 0 14px;appearance:none;-webkit-appearance:none;height:42px}
-.planar .select-wrap svg{pointer-events:none;position:absolute;top:50%;transform:translateY(-50%);right:14px;width:15px;height:15px}
-#density{font-variant-numeric:tabular-nums;color:var(--muted)}
-.planar .save{background:var(--ink);color:white;padding:0 18px;min-height:48px;border-radius:3px;font-size:13px;width:100%}
-.planar .save span{margin-left:auto;color:#e1dfd8;font-size:12px}
-.planar .save:hover{background:#44463d;color:white}
+.print-guide{margin-top:20px;border-top:1px solid var(--line);font-size:13px}
+.print-guide summary{display:flex;align-items:center;justify-content:space-between;padding-top:12px;min-height:44px;font-weight:500;cursor:pointer;list-style:none}
+.print-guide summary::-webkit-details-marker{display:none}
+.print-guide summary:hover{color:#846043}
+.print-guide summary svg{width:16px;height:16px}
+.print-guide[open] summary svg{transform:rotate(180deg)}
+.print-guide table{margin-top:10px;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.print-guide :is(th,td){text-align:left;padding:4px 0}
+.print-guide th{color:var(--muted);font-weight:440}
+.print-guide :is(th,td):last-child{text-align:right}
+.planar .print-guide p{margin:12px 0 0;font-size:13px;text-wrap:pretty}
 /* The expanded artwork owns the viewport. Controls float clear of safe areas. */
 #viewer{
  --glass:rgb(250 250 248 / 80%);--inset:clamp(14px,2vw,24px);
@@ -238,7 +237,9 @@ body:has(.planar dialog[open]){overflow:hidden}
 .planar .print-details{display:grid;gap:9px;padding:18px 0;margin:22px 0 0;border-block:1px solid var(--line);font-size:13px}
 .print-details div{display:grid;grid-template-columns:clamp(94px,34%,130px) minmax(0,1fr);gap:8px}
 .print-details dd{overflow-wrap:anywhere}
-.planar .print-details a{display:inline;text-decoration:underline var(--underline) 1px;text-underline-offset:3px}
+#notes{text-align:left;max-width:100%;text-wrap:balance}
+#notes:is(:hover,:focus-visible){--underline:currentColor}
+.planar .print-details :is(a,button){display:inline;text-decoration:underline var(--underline) 1px;text-underline-offset:3px}
 .single-view .choices{max-width:100%;padding-top:20px}
 .single-view .choices small{display:block;margin-bottom:12px;font-size:10px}
 .single-view .renditions{gap:17px;margin-left:-4px;align-items:start}
@@ -278,15 +279,10 @@ body:has(.planar dialog[open]){overflow:hidden}
  .planar .notes{padding:24px}
  #credit{font-size:20px;margin:8px 0 12px}
  .planar .notes dl{margin:18px 0}
- .planar .sizes{gap:10px}
 }
 @media(max-width:380px){
  .featured.pan-ready figcaption{min-height:68px}
  .planar .links{gap:12px;font-size:12px}
  .planar .brand{font-size:16px}
- .planar .save{padding:0 10px}
- .planar .save span{font-size:10px}
- .planar select{padding:0 26px 0 8px}
- .planar .select-wrap svg{right:8px}
- .planar .sizes{font-size:12px;gap:8px}
+ .print-guide table{font-size:12px}
 }

@@ -50,7 +50,6 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
         <h1 class="title"><?php echo esc_html( $work['title'] ); ?></h1>
         <p id="scene-note"><?php echo esc_html( $work['description'] ); ?></p>
     </div>
-    <button id="notes" type="button" data-open="inspiration" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#book-open"/></svg>Inspiration</button>
     <dl class="print-details" aria-label="Print details">
         <div>
             <dt>Collection</dt>
@@ -64,6 +63,10 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
             <dt>Plane</dt>
             <dd class="world"><?php echo esc_html( $work['plane'] ); ?></dd>
         </div>
+        <div <?php if ( ! $work['card'] && ! $work['inspiration'] ) echo 'hidden'; ?>>
+            <dt>Inspiration</dt>
+            <dd><button id="notes" type="button" data-open="inspiration" aria-haspopup="dialog"><?php echo esc_html( $work['credit'] ?: 'View details' ); ?></button></dd>
+        </div>
         <div>
             <dt>AI model</dt>
             <dd id="print-model" aria-live="polite"><?php echo esc_html( $first['model'] ?: 'Unspecified' ); ?></dd>
@@ -73,7 +76,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
         <small>Renditions</small>
         <div class="renditions" role="group" aria-label="Renditions of this scene"></div>
     </div>
-    <button class="download" data-open="guide" aria-haspopup="dialog"><svg><use href="#download"/></svg>Download</button>
+    <button class="download" data-open="guide" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#download"/></svg>Download</button>
 </div>
 </div>
 <noscript>
@@ -87,12 +90,12 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
 <dialog id="inspiration" aria-labelledby="sourceHeading">
     <div class="folio">
         <button class="mount" data-open="reference" aria-haspopup="dialog" aria-label="Enlarge original card" aria-describedby="scan">
-            <img id="scan" <?php if ( $work['card'] ) : ?>src="<?php echo esc_url( $work['card']['original'] ); ?>"<?php endif; ?> width="488" height="680" loading="lazy" alt="<?php echo esc_attr( $work['card_name'] . ' by ' . $work['artist'] ); ?>">
+            <img id="scan" <?php if ( $work['card'] ) : ?>src="<?php echo esc_url( $work['card']['original'] ); ?>"<?php endif; ?> width="488" height="680" loading="lazy" alt="<?php echo esc_attr( $work['credit'] ); ?>">
             <svg><use href="#expand"/></svg>
         </button>
         <div class="notes">
             <h2 id="sourceHeading">Inspiration</h2>
-            <h3 id="credit"><?php echo esc_html( $work['card_name'] . ' by ' . $work['artist'] ); ?></h3>
+            <h3 id="credit"><?php echo esc_html( $work['credit'] ); ?></h3>
             <p id="essay"><?php echo esc_html( $work['inspiration'] ); ?></p>
             <dl class="print-details">
                 <div><dt>Printing</dt><dd id="printing"><?php echo esc_html( $work['series'] . ' #' . $work['number'] . ' (' . $work['year'] . ')' ); ?></dd></div>
@@ -109,11 +112,15 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
     <h2 id="printTitle"></h2>
     <p id="version"></p>
     <div class="wall"><img id="paper" alt=""></div>
-    <div class="sizes"><label for="width">Print size</label>
-    <div class="select-wrap"><select id="width"><option value="12">12 × 6¾ in</option><option value="16" selected>16 × 9 in</option><option value="20">20 × 11¼ in</option><option value="24">24 × 13½ in</option></select><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></div>
-    <output id="density" for="width"></output></div>
-    <p>All renditions are free. To keep the full composition, select “fit” when ordering a print and leave any extra space as a white border.</p>
-    <a class="save" href="<?php echo esc_url( $picture['original'] ); ?>" download><svg><use href="#download"/></svg>Download 5K PNG <span>5120 × 2880</span></a>
+    <a class="download" href="<?php echo esc_url( $picture['original'] ); ?>" download><svg aria-hidden="true"><use href="#download"/></svg>Download 5K PNG</a>
+    <details class="print-guide">
+        <summary>Print size guide<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></summary>
+        <table aria-label="Print sizes at full resolution">
+            <thead><tr><th scope="col">Inches</th><th scope="col">Centimeters</th><th scope="col">PPI</th></tr></thead>
+            <tbody></tbody>
+        </table>
+        <p>The same PNG works for all four sizes. Smaller prints have more pixels per inch (PPI). Choose “fit” at your print lab to keep the full image.</p>
+    </details>
 </dialog>
 <?php endif; ?>
 <?php if ( ! $featured && ! $directory ) : ?>

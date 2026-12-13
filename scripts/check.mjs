@@ -102,7 +102,7 @@ for (const post of records) {
   assert(page.includes('class="title">'+post.title.rendered+'</h1>'),post.link);
   assert(!page.includes('id="position"'));
   assert(page.includes('<dd id="print-code">'+code+'</dd>'));
-  assert.deepEqual([...page.matchAll(/<dt>([^<]+)<\/dt>/g)].slice(0,4).map(match=>match[1]),['Collection','Print','Plane','AI model']);
+  assert.deepEqual([...page.matchAll(/<dt>([^<]+)<\/dt>/g)].slice(0,5).map(match=>match[1]),['Collection','Print','Plane','Inspiration','AI model']);
   const works = JSON.parse(page.match(/data-works="([^"]+)"/)[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
   for (const other of works.filter(w=>w.url!==post.link)) {
     assert.equal(other.schema.url,other.url);
@@ -121,13 +121,20 @@ for (const post of records) {
   assert.deepEqual(work.renditions.map(r=>r.print_code),[code+'A',code+'B']);
   assert(page.includes('<dialog id="inspiration"'));
   assert(page.includes('data-open="inspiration"'));
+  assert(page.includes('<button class="download" data-open="guide"'));
+  assert(page.includes('<a class="download" href="'+work.renditions[0].image.original+'" download>'));
+  assert(page.includes('<summary>Print size guide'));
+  assert(page.includes('<table aria-label="Print sizes at full resolution">'));
   assert.equal(post.meta.pg_renditions.length,2);
   assert(page.includes('<dl class="print-details"'));
   assert.equal(work.plane,dominaria.name);
   assert(page.includes('<dd class="world">'+dominaria.name+'</dd>'));
   assert(page.includes('id="print-model" aria-live="polite">'+(post.meta.pg_renditions[0].model || post.meta.pg_model)+'</dd>'));
-  assert(page.indexOf('id="scene-note"') < page.indexOf('id="notes"'));
-  assert(page.indexOf('id="notes"') < page.indexOf('class="print-details"'));
+  const credit = post.meta.pg_card_name+' by '+post.meta.pg_artist;
+  assert.equal(work.credit,credit);
+  assert(page.includes('data-open="inspiration" aria-haspopup="dialog">'+credit+'</button>'));
+  assert(page.indexOf('class="world"') < page.indexOf('id="notes"'));
+  assert(page.indexOf('id="notes"') < page.indexOf('id="print-model"'));
   assert(page.indexOf('class="print-details"') < page.indexOf('class="choices"'));
   assert(post.meta.pg_inspiration.length>50);
   assert.equal(post.meta.pg_renditions[0].media,post.meta.pg_landscape);

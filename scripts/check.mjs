@@ -18,6 +18,7 @@ assert.deepEqual(byPlane,records.map(({id})=>({id})));
 const excluded = await (await get('/wp-json/wp/v2/artworks?planes_exclude='+dominaria.id+'&_fields=id')).json();
 assert.deepEqual(excluded,[]);
 const home = await (await get('/')).text();
+assert(home.includes('rel="canonical" href="'+host+'/"'));
 assert(home.includes('data-works='),home.slice(-550));
 assert(home.includes('planar-collection/gallery/view.js'));
 assert(home.includes('planar-collection/gallery/style.css'));
@@ -65,6 +66,7 @@ function checkGalleryFrame(html) {
 checkGalleryFrame(home);
 checkGalleryFrame(directory);
 checkGalleryFrame(collection);
+assert(collection.includes('rel="canonical" href="'+odyssey.link+'"'));
 assert(collection.includes('<h1>Odyssey</h1>'));
 assert(!collection.includes('data-filter='));
 assert.equal(collection.match(/class="previews"/g)?.length,records.length);

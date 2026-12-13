@@ -50,7 +50,7 @@ function enableSwipe(art,step) {
 if ($('.featured')) {
   const controls = $('.featured nav');
   const art = $('.featured-art');
-  const scene = $('#scene');
+  let scene = $('#scene');
   const viewport = $('.pan-window');
   const pan = $('.pan-control');
   const number = n => String(n).padStart(2,'0');
@@ -79,16 +79,62 @@ if ($('.featured')) {
   pan.addEventListener('input',()=>{
     viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) * pan.valueAsNumber / 100;
   });
-  new ResizeObserver(framePrint).observe(viewport);
+  new ResizeObserver(() => {
+    // A crop from before a rotation no longer fits the frame.
+    root.querySelectorAll('.outgoing').forEach(layer => layer.remove());
+    framePrint();
+  }).observe(viewport);
   framePrint();
   if (!controls) return;
-  function show(i) {
-    current = (i + entries.length) % entries.length;
-    const work = entries[current];
+  // Keep the old crop in place while the new frame pans to its own focal point.
+  function fadeOut(old, bounds, frame) {
+    if (!old.naturalWidth || !old.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const layer = document.createElement('div');
+    layer.className = 'outgoing';
+    layer.setAttribute('aria-hidden','true');
+    layer.style.height = frame.height+'px';
+    old.removeAttribute('id');
+    old.alt = '';
+    old.style.width = bounds.width+'px';
+    old.style.height = bounds.height+'px';
+    old.style.transform = 'translateX('+(bounds.left-frame.left)+'px)';
+    layer.append(old);
+    viewport.after(layer);
+    const fade = layer.animate([{opacity:1},{opacity:0}], {duration:320,easing:'ease-in-out'});
+    fade.onfinish = fade.oncancel = () => layer.remove();
+  }
+  let requested = current;
+  let pending;
+  async function show(i,animate = true) {
+    requested = (i + entries.length) % entries.length;
+    const work = entries[requested];
+    text('#slide-error','');
+    const next = new Image(work.image.width,work.image.height);
+    pending = next;
+    if (requested === current) return;
+    next.alt = work.image.alt;
+    next.sizes = scene.sizes;
+    next.srcset = Object.entries(work.image.sizes).map(([w,url])=>url+' '+w+'w').join(', ');
+    next.src = imageURL(work.image,1600);
+    try {
+      await next.decode();
+    } catch {
+      if (pending !== next) return;
+      if (!next.naturalWidth) {
+        text('#slide-error','This artwork could not be loaded. Try another print.');
+        return;
+      }
+    }
+    if (pending !== next) return;
+    const old = scene;
+    const bounds = old.getBoundingClientRect();
+    const frame = viewport.getBoundingClientRect();
+    current = requested;
+    scene = next;
+    scene.id = 'scene';
+    old.replaceWith(scene);
     setFormat(work.image);
-    scene.srcset = Object.entries(work.image.sizes).map(([w,url])=>url+' '+w+'w').join(', ');
-    scene.src = imageURL(work.image,1600);
-    scene.alt = work.image.alt;
+    if (animate) fadeOut(old,bounds,frame);
     art.href = $('#featured-title a').href = work.url;
     text('#featured-title a',work.title);
     $('.collection-name').href = work.collection_url;
@@ -98,8 +144,8 @@ if ($('.featured')) {
     history.replaceState({...history.state, featured:work.url},'');
   }
   const previous = entries.findIndex(work=>work.url === history.state?.featured);
-  if (previous > 0) show(previous);
-  const step = delta => show(current + delta);
+  if (previous > 0) show(previous,false);
+  const step = delta => show(requested + delta);
   for (const button of controls.querySelectorAll('[data-step]')) {
     button.onclick = () => step(Number(button.dataset.step));
   }
@@ -225,9 +271,14 @@ function expanded() {
 }
 function showRenditions(work) {
   const strip = $('.renditions');
+  // Arrow navigation and Back can replace the focused rendition buttons.
+  const focusIndex = Array.from(strip.children).indexOf(document.activeElement);
   const multiple = work.renditions.length > 1;
   $('.choices').hidden = !multiple;
-  if (!multiple) return;
+  if (!multiple) {
+    if (focusIndex >= 0) $('.art').focus();
+    return;
+  }
   if (strip.dataset.for !== work.url) {
     const items = work.renditions.map((variant, n) => {
       const button = document.createElement('button');
@@ -250,11 +301,12 @@ function showRenditions(work) {
     });
     strip.replaceChildren(...items);
     strip.dataset.for = work.url;
+    if (focusIndex >= 0) (items[focusIndex] || items[0]).focus({preventScroll:true});
   }
   for (const [i,button] of Array.from(strip.children).entries()) {
     const active = work.renditions[i] === edition;
     button.setAttribute('aria-pressed', String(active));
-    if (active) strip.scrollLeft = button.offsetLeft - (strip.clientWidth - button.offsetWidth)/2;
+    if (focusIndex < 0 && active) strip.scrollLeft = button.offsetLeft - (strip.clientWidth - button.offsetWidth)/2;
   }
 }
 const catalog = $('.planar-catalog');

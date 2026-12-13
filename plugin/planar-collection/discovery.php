@@ -58,6 +58,30 @@ function artwork_schema( $work ) {
     return $data;
 }
 
+// Gallery pages without a singular post do not get a canonical from core.
+add_action( 'wp_head', static function () {
+    if ( is_singular() || is_paged() || is_feed() || is_404() ) {
+        return;
+    }
+    if ( is_front_page() || is_tax( COLLECTION ) ) {
+        $url = is_front_page() ? home_url( '/' ) : get_term_link( get_queried_object() );
+        if ( ! is_wp_error( $url ) ) {
+            printf( '<link rel="canonical" href="%s" />' . "\n", esc_url( $url ) );
+        }
+    }
+} );
+
+// This gallery has no author template. Keep the empty archive out of search.
+add_filter( 'wp_sitemaps_add_provider', static function ( $provider, $name ) {
+    return 'users' === $name ? false : $provider;
+}, 10, 2 );
+add_filter( 'wp_robots', static function ( $robots ) {
+    if ( is_author() ) {
+        $robots['noindex'] = true;
+    }
+    return $robots;
+} );
+
 // Supply a web-size image to social crawlers instead of the 5K download.
 function share_tags() {
     if ( is_404() || is_feed() || is_preview() ) {
@@ -86,9 +110,11 @@ function share_tags() {
         $image = $first['image'] ?? $first['renditions'][0]['image'];
         $title = is_front_page() ? 'Planar Gallery' : ( is_tax( COLLECTION ) ? $first['collection'] : 'Collections' ) . ' · Planar Gallery';
         $url = is_front_page() ? home_url( '/' ) : ( is_tax( COLLECTION ) ? $first['collection_url'] : get_permalink() );
-        $description = is_tax( COLLECTION )
-            ? 'Explore ' . $first['collection'] . ' through AI-generated landscape studies, with free downloads and credits for the original illustrations.'
-            : 'Explore the planes of Magic: The Gathering through AI-generated landscape studies. Compare each print with its inspiration and download free 5K artwork.';
+        $description = 'Explore the planes of Magic: The Gathering through AI-generated landscape studies. Compare each print with its inspiration and download free 5K artwork.';
+        if ( is_tax( COLLECTION ) ) {
+            $description = wp_strip_all_tags( get_queried_object()->description )
+                ?: 'Explore ' . $first['collection'] . ' through AI-generated landscape studies, with free downloads and credits for the original illustrations.';
+        }
     } else {
         return [];
     }

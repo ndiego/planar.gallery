@@ -9,6 +9,9 @@ const get = async path => {
 };
 const records = await (await get('/wp-json/wp/v2/artworks')).json();
 assert.equal(records.length,5);
+const artworkSchema = await (await fetch(new URL('/wp-json/wp/v2/artworks',host),{method:'OPTIONS'})).json();
+const focus = artworkSchema.schema.properties.meta.properties.pg_featured_focus;
+assert.deepEqual([focus.type,focus.default,focus.minimum,focus.maximum],['integer',50,0,100]);
 const [dominaria] = await (await get('/wp-json/wp/v2/planes?slug=dominaria')).json();
 assert.equal(dominaria.taxonomy,'planar_plane');
 assert.equal(dominaria.name,'Dominaria');
@@ -87,6 +90,7 @@ for (const post of records) {
   assert(collection.includes('class="count">'+label+'</span>'));
   const page = await (await get(post.link)).text();
   checkGalleryFrame(page);
+  assert(!page.includes('artwork-focus.js') && !page.includes('artwork-focus.css'));
   const schema = JSON.parse(page.match(/class="planar-catalog">([^<]+)<\/script>/)[1]);
   assert.equal(schema['@type'],'VisualArtwork');
   assert.equal(schema.url,post.link);

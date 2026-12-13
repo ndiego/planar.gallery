@@ -28,6 +28,10 @@ The Inspiration row in the print details credits the source card and illustrator
 
 Each print in a collection has its own named rendition controls when more than one version is available. These change only that print, including the expanded view and the link to its individual page. Browser Back restores the grid choices. The viewer remembers the selected rendition as you browse and falls back to the first one if needed. The close button stays above the zoomed image. Escape also closes dialogs.
 
+## Adjusting portrait framing
+
+In WP Admin, open **Artworks**, edit a print and expand **Focal point** in the Artwork sidebar. Drag the marker or enter a percentage from the left, then save. The two live previews use the featured rendition and show the homepage and fullscreen crops on a 390 × 844 phone. Other phone dimensions change the visible area. The setting applies to every rendition of that artwork. It leaves the source files and the full composition on the print page unchanged.
+
 ## Collection and artwork URLs
 
 The WordPress page at /collections/ uses the page-collections template. It automatically lists collections with published prints. Each collection is a planar_collection taxonomy term with a permanent slug. WordPress renders its grid at /collections/{collection-slug}/ with the taxonomy-planar_collection template. The print URL is /art/{collection-slug}/{print-slug}/. Additional renditions use a fragment such as #paladin. Previous and Next stay within the print’s collection.

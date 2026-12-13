@@ -20,7 +20,7 @@ $plane = count( $planes ) === 1 ? reset( $planes ) : '';
                 $set[] = $src . ' ' . $width . 'w';
             }
             $renditions[] = [
-                'print_code' => $r['print_code'],
+                'print_code' => $r['print_code'], 'focus' => $item['focus'],
                 'slug' => $r['slug'], 'src' => $r['image']['sizes'][960] ?? end( $r['image']['sizes'] ), 'set' => implode( ', ', $set ), 'alt' => $r['image']['alt'],
                 'label' => $r['label'], 'original' => $r['image']['original'], 'width' => $r['image']['width'], 'height' => $r['image']['height'],
             ];

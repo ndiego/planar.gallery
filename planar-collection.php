@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Planar Collection
  * Description: Artwork records and a server-rendered gallery block.
- * Version: 0.12.3
+ * Version: 0.13.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  */
@@ -229,6 +229,7 @@ function catalog( $term_id = 0, $featured = false ) {
         }
         $number = $entry['print_number'] ? sprintf( '%02d', $entry['print_number'] ) : '';
         $entry['print_code'] = $number;
+        $entry['focus'] = is_numeric( $entry['featured_focus'] ) ? min( 100, max( 0, (int) $entry['featured_focus'] ) ) : 50;
         unset( $entry['landscape'], $entry['paladin'] );
         $entry['renditions'] = [];
         foreach ( $renditions as $variant ) {
@@ -272,7 +273,7 @@ function featured_works() {
         $variant = $variants[ $selected ?: 0 ];
         $works[ $id ] = [
             'title' => $item['title'],
-            'focus' => is_numeric( $item['featured_focus'] ) ? min( 100, max( 0, (int) $item['featured_focus'] ) ) : 50,
+            'focus' => $item['focus'],
             'url' => $item['url'] . ( $selected ? '#' . $variant['slug'] : '' ),
             'collection' => $item['collection'], 'collection_url' => $item['collection_url'],
             'image' => [

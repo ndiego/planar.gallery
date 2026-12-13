@@ -117,9 +117,22 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
 </dialog>
 <?php endif; ?>
 <?php if ( ! $featured && ! $directory ) : ?>
-<dialog id="viewer" aria-label="Expanded artwork">
-    <div id="canvas"><img id="large" alt="" tabindex="0" role="button" aria-label="Toggle zoom" aria-pressed="false"></div>
-    <div class="viewbar"><button data-step="-1" aria-label="Previous artwork"><svg class="back"><use href="#next"/></svg></button><span id="current" aria-live="polite"></span><button data-step="1" aria-label="Next artwork"><svg><use href="#next"/></svg></button></div>
+<dialog id="viewer" aria-label="Expanded artwork" aria-describedby="current">
+    <div id="canvas" tabindex="0" role="group" aria-label="Artwork" aria-describedby="viewer-help">
+        <img id="large" alt="" draggable="false">
+    </div>
+    <span id="viewer-help" hidden>Drag to pan. Pinch or use plus and minus to zoom. Double tap or press Enter to toggle zoom. Tap to hide or show controls. Use arrow keys to pan here, or Escape to close.</span>
+    <span id="current" class="screen-reader-text" role="status"></span>
+    <div class="viewer-zoom" role="group" aria-label="Zoom">
+        <button type="button" aria-label="Zoom out" data-zoom="out"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+        <button type="button" aria-label="Fit full artwork" data-zoom="fit"><svg aria-hidden="true"><use href="#expand"/></svg></button>
+        <button type="button" aria-label="Zoom in" data-zoom="in"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+    </div>
+    <div class="viewbar">
+        <button data-step="-1" aria-label="Previous artwork"><svg class="back" aria-hidden="true"><use href="#next"/></svg></button>
+        <input type="range" class="viewer-pan" min="0" max="1000" step="1" aria-label="Pan across artwork" hidden>
+        <button data-step="1" aria-label="Next artwork"><svg aria-hidden="true"><use href="#next"/></svg></button>
+    </div>
 </dialog>
 <?php endif; ?>
 </main>

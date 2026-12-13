@@ -65,6 +65,9 @@ function checkGalleryFrame(html) {
   assert.match(html, /<a class="brand" [^>]+>Planar Gallery<\/a>/);
   assert.match(html, /<footer class="notice">\s*<p>Planar Gallery is unofficial fan content/);
   assert(!html.includes('Explore Spellbinder'));
+  for (const [tag] of html.matchAll(/<dialog\b[^>]*>/g)) {
+    assert.match(tag, /\bautofocus\b/, 'Open the dialog without focusing its Close button');
+  }
 }
 checkGalleryFrame(home);
 checkGalleryFrame(directory);

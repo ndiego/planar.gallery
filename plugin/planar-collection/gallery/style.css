@@ -58,6 +58,9 @@
 .planar .out svg{width:14px;height:14px}
 body:has(.planar dialog[open]){overflow:hidden}
 .planar dialog{width:min(92vw,530px);max-width:100%;max-height:94svh;padding:44px;border:0;background:var(--paper);color:var(--ink);border-radius:4px;overscroll-behavior:contain}
+/* Initial focus belongs to the open dialog. Tab then highlights Close. */
+.planar dialog[autofocus]:focus{outline:none}
+.planar dialog .exit:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 .planar dialog::backdrop{background:#151614aa}
 .planar .exit{position:absolute;z-index:5;top:10px;right:10px;width:42px;height:42px;border-radius:50%}
 .planar .exit svg{width:20px;height:20px}
@@ -113,7 +116,7 @@ body:has(.planar dialog[open]){overflow:hidden}
 #viewer button svg{width:20px;height:20px}
 #viewer button[data-zoom] svg{width:17px;height:17px;stroke-width:1.8}
 #viewer button:is(:hover,:focus-visible){color:var(--ink);background:white}
-#viewer :is(button,input):focus-visible{outline:2px solid white;outline-offset:2px;box-shadow:0 0 0 5px #171815}
+#viewer :is(button:not(.exit),input):focus-visible{outline:2px solid white;outline-offset:2px;box-shadow:0 0 0 5px #171815}
 #viewer .viewbar{
  display:flex;justify-content:space-between;align-items:center;pointer-events:none;
  inset:auto calc(var(--inset) + env(safe-area-inset-right)) calc(var(--inset) + env(safe-area-inset-bottom)) calc(var(--inset) + env(safe-area-inset-left))

@@ -1,0 +1,115 @@
+# Developing Planar Gallery
+
+[← Planar Gallery](../README.md)
+
+[Local WordPress site](http://localhost:8884/) · [Collections](http://localhost:8884/collections/) · [Odyssey](http://localhost:8884/collections/odyssey/) · [Island with paladin](http://localhost:8884/art/odyssey/low-tide-at-balshan-bay/#paladin) · [Local artwork API](http://localhost:8884/wp-json/wp/v2/artworks)
+
+This repository contains the Planar Gallery block theme, the Planar Collection plugin, the Odyssey catalog and local development tools. WordPress Studio hosts the local site. The WordPress installation, database, full media library and generated packages stay outside version control. No automatic deployment is configured.
+
+## Odyssey
+
+Five prints on the plane of Dominaria share a collection name. Each has a stable print number across renditions. The sidebar moves below the artwork on smaller screens.
+
+The header stays the same across pages. Clicking a print enlarges it. In Collection, use the Expand icon on the image to preview it or click the rest of the image to open the print page. Expand is visible on hover, keyboard focus and touch devices.
+
+## Architecture
+
+The block theme in theme/planar-gallery puts the dynamic planar/gallery block on the home page and individual artworks. The plugin in plugin/planar-collection owns both the block and the planar_artwork post type. WordPress renders the initial scene and a small catalog of published works. A browser script handles the viewer, history, zoom, edition selection and print sizing. There is no separate front end to deploy.
+
+The homepage displays one featured print at a time, drawn from any collection. The artwork and caption share the header width. On portrait screens up to 720px wide, pan across landscapes with a horizontal swipe or the position bar. Wider layouts show the complete landscape, so the caption may fall below the fold on short screens. Square and portrait images appear in full against a warm gray background.
+
+Use the arrows or keyboard to browse. Swiping between prints also works when the image fits the frame. The image and title open the selected rendition, and the collection name opens its grid. The homepage remembers the current print in browser history. The first published print is the fallback when no prints are featured.
+
+The [phone-size preview](http://localhost:8884/pg-mobile.html) embeds the local homepage at up to 390 × 844 pixels. It is only copied to Studio and is excluded from both WordPress packages.
+
+The viewer displays the full painting on a warm white background. The Inspiration button opens a dialog with the source card, illustrator credit, comparison and Spellbinder link. The current records each have one source card. Select the card to enlarge it. Expand and select the image again to zoom into the original. Each print in a collection has its own named rendition controls when more than one version is available. These change only that print, including the expanded view and the link to its individual page. Browser Back restores the grid choices. The viewer remembers the selected rendition as you browse and falls back to the first one if needed. The close button stays above the zoomed image. Escape also closes dialogs.
+
+## Collection and artwork URLs
+
+The WordPress page at /collections/ uses the page-collections template. It automatically lists collections with published prints. Each collection is a planar_collection taxonomy term with a permanent slug. WordPress renders its grid at /collections/{collection-slug}/ with the taxonomy-planar_collection template. The print URL is /art/{collection-slug}/{print-slug}/. Additional renditions use a fragment such as #paladin. Previous and Next stay within the print’s collection.
+
+Planes use the separate `planar_plane` taxonomy on artworks. A collection can span planes, and many collections can share a plane. The directory derives the plane names from the prints in each collection. The gallery has no plane archive pages or plane-based permalink segments.
+
+The original /collection/ URL redirects to /collections/odyssey/. Each of the five original /art/{land}/ paths redirects to the print with the matching _pg_legacy_slug. Keep these private fields when migrating. Flush WordPress rewrite rules once after upgrading an existing installation. Install the updated plugin and theme together.
+
+## Managing the local site
+
+Run the scripts from the repository root with WordPress Studio CLI and Node.js 20 or later. On a fresh checkout, link a dedicated Studio installation and the local Odyssey assets. The theme and plugin can be built without any media files. Importing and checking the five Odyssey works requires a separate copy of the original media library. The assets folder contains `downloads/` and `media/` with the files named in `scripts/odyssey.json`. The links are local to this machine.
+
+```sh
+mkdir -p local
+ln -s /absolute/path/to/wordpress local/site
+ln -s /absolute/path/to/odyssey-assets local/assets
+studio --version
+studio start --path "$(cd local/site && pwd -P)" --skip-browser --skip-log-details
+```
+
+For a new, empty Studio site, run `sh scripts/setup-local.sh` once. It activates the theme and plugin, sets local permalinks, discourages indexing and imports the five prints. On an existing site, use the following commands to sync code and check the gallery.
+
+```sh
+sh scripts/sync-local.sh
+node scripts/check.mjs
+```
+
+The sync script copies the theme, plugin and phone preview. The checks expect the initial five works and verify routes, plane assignments, previews and original file hashes. Set `PLANAR_URL` to the local site origin if Studio uses a different port. The default is `http://localhost:8884`.
+
+Sites upgrading from the old `pg_plane` field can run `scripts/migrate-planes.php` once with Studio WP-CLI eval-file from inside the Studio site. It preserves the old values for rollback. The gallery and REST API use only the taxonomy. New installations seed the taxonomy directly.
+
+To build installable ZIPs from the current commit, run the following commands.
+
+```sh
+mkdir -p packages
+git archive --format=zip --output=packages/planar-collection.zip HEAD:plugin planar-collection
+git archive --format=zip --output=packages/planar-gallery.zip HEAD:theme planar-gallery
+```
+
+## Editing without wp-admin
+
+The Studio CLI can query and change content locally. For example, list the artwork IDs with this command.
+
+```sh
+studio wp --path "$(cd local/site && pwd -P)" post list --post_type=planar_artwork --fields=ID,post_title,post_name,menu_order
+```
+
+The plugin exposes its fields through the WordPress REST API. Use the standard authenticated WordPress content and media tools. No plugin-specific API key is needed.
+
+1. Add each approved rendition and the optional reference card as Media Library attachments. Record their numeric IDs and alt text. The viewer assumes 5120 × 2880 PNG originals. The local importer registers existing 480, 960, 1600, 2560 and 3840 px WebPs as attachment sizes. Normal WordPress uploads can use generated sizes.
+2. Find or create the collection at `/wp-json/wp/v2/collections` and the plane at `/wp-json/wp/v2/planes`. Set the artwork’s top-level `collections` and `planes` fields to arrays of numeric term IDs. Each print has one collection. Use `planes: []` for a print without a known plane. Query prints across collections with `/wp-json/wp/v2/artworks?planes={term_id}`. Use a unique title-based print slug independent of the card name. Keep both slugs stable as you edit titles. Create the artwork as a draft with an excerpt for the scene description, menu_order for position and the landscape attachment as featured_media.
+3. Set the following registered meta fields. Keep pg_number a string for collector numbers with letters.
+
+| Fields | Values |
+|---|---|
+| pg_renditions | Ordered array of objects with slug, label and numeric media ID. Each may override model. The first is the default. |
+| pg_model | Default AI model display credit. The initial five use the project owner's supplied label GPT 6.3 Astra High. |
+| pg_inspiration | Short note on the original illustration and its interpretation |
+| pg_card | Original card attachment ID |
+| pg_landscape, pg_paladin | Legacy fallback IDs when pg_renditions is absent or empty |
+| pg_print_number | Stable integer print number within the collection, independent of the original card number and display order |
+| pg_featured_order | Positive integers include prints on the homepage in ascending order, with ties resolved by post ID. Zero or an unset field omits a print from the selection. |
+| pg_featured_rendition | Rendition slug to display on the homepage. Defaults to the first available rendition. |
+| pg_featured_focus | Horizontal center of the portrait view as an integer percentage of image width, measured from the left. Defaults to 50 and stops at the image edges. |
+| pg_series, pg_year | Set name and integer year |
+| pg_card_name, pg_number, pg_artist, pg_type, pg_mana | Card name, printing credit and details |
+| pg_link, pg_traveler | HTTPS card page and description of the traveler |
+
+Example rendition list with illustrative attachment IDs
+
+```json
+[
+  {"slug":"landscape","label":"Landscape","media":101},
+  {"slug":"paladin","label":"Paladin","media":102},
+  {"slug":"at-dusk","label":"At dusk","media":103}
+]
+```
+
+Keep slugs unique per artwork and stable for links. The plugin reserves letters by rendition slug in the private _pg_rendition_letters field. Reordering the array preserves the letters. Retain the map when migrating content.
+
+The collection grid shows the selected rendition number, such as Print 01A. The print details show the base number, such as 01, below Collection. Each rendition shows its number beside its name, such as Landscape 01A and Paladin 01B. A print with one rendition has no letter or selector. The display assumes AI-generated renditions. No prompts are published.
+
+4. Check the source credit, new record, download resolution and both editions in Studio. The gallery queries published, non-password-protected works. A published record on this local site stays local.
+
+## Hosting
+
+Connect the destination site once and enable the required [MCP tools](https://wordpress.com/support/mcp/mcp-capabilities/). Verify media upload and editing an artwork draft with its custom fields on that host before using it routinely. WP-CLI is a fallback for batch imports and large originals. Code can ship independently through [GitHub deployments](https://developer.wordpress.com/docs/get-started/create-site/). Migrate content and media together or remap attachment IDs when moving between sites. Verify the original PNG downloads after WordPress.com image processing. The repository has no deployment workflow.
+
+The initial local library has 188,182,296 bytes across 65 files. It includes 10 full-resolution editions, 50 responsive images and 5 card scans. Hosting storage may differ if the destination generates additional sizes. Keep working files and rejected variants outside the library. The original card destinations on Spellbinder still need a live check before public launch.

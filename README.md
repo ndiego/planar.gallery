@@ -1,113 +1,42 @@
 # Planar Gallery
 
-[Local WordPress site](http://localhost:8884/) · [Collections](http://localhost:8884/collections/) · [Odyssey](http://localhost:8884/collections/odyssey/) · [Island with paladin](http://localhost:8884/art/odyssey/low-tide-at-balshan-bay/#paladin) · [Local artwork API](http://localhost:8884/wp-json/wp/v2/artworks)
+[**planar.gallery**](https://planar.gallery) · [Development guide](docs/development.md) · [Odyssey catalog](scripts/odyssey.json)
 
-This repository contains the Planar Gallery block theme, the Planar Collection plugin, the Odyssey catalog and local development tools. WordPress Studio hosts the local site. The WordPress installation, database, image files and generated packages stay outside version control. No automatic deployment is configured.
+Planar Gallery is a collection of AI-generated landscape studies inspired by the planes of *Magic: The Gathering*. Each study takes a detail from a card illustration and imagines the landscape beyond its frame.
 
-## Odyssey
+[![Storm over Otaria — a white-cloaked rider beside a lone tree as lightning strikes the distant grasslands](docs/previews/storm-over-otaria.webp)](docs/previews/storm-over-otaria.webp)
 
-Five prints on the plane of Dominaria share a collection name. Each has a stable print number across renditions. The sidebar moves below the artwork on smaller screens.
+*Storm over Otaria* · Odyssey 01B · Inspired by Eric Peterson’s *Plains*
 
-The header stays the same across pages. Clicking a print enlarges it. In Collection, use the Expand icon on the image to preview it or click the rest of the image to open the print page. Expand is visible on hover, keyboard focus and touch devices.
+## Odyssey · Dominaria
 
-## Architecture
+Follow the same paladin and bay horse through five basic lands. At low tide they canter across wet sand. In the fens the horse lowers its head to push through the reeds. By the time they reach Krosa, the paladin is walking beside the horse.
 
-The block theme in theme/planar-gallery puts the dynamic planar/gallery block on the home page and individual artworks. The plugin in plugin/planar-collection owns both the block and the planar_artwork post type. WordPress renders the initial scene and a small catalog of published works. A browser script handles the viewer, history, zoom, edition selection and print sizing. There is no separate front end to deploy.
+<p align="center">
+  <a href="docs/previews/low-tide-at-balshan-bay.webp"><img src="docs/previews/low-tide-at-balshan-bay.webp" width="24%" alt="Low Tide at Balshan Bay — a blue-cloaked rider on the shore opposite a stone arch"></a>
+  <a href="docs/previews/the-fens-of-otaria.webp"><img src="docs/previews/the-fens-of-otaria.webp" width="24%" alt="The Fens of Otaria — a hooded rider wading among cypresses"></a>
+  <a href="docs/previews/dusk-in-the-pardics.webp"><img src="docs/previews/dusk-in-the-pardics.webp" width="24%" alt="Dusk in the Pardics — a rider descending a mountain trail above a lake"></a>
+  <a href="docs/previews/the-road-to-krosa.webp"><img src="docs/previews/the-road-to-krosa.webp" width="24%" alt="The Road to Krosa — the paladin leading his horse through a sunlit clearing"></a>
+</p>
 
-The homepage displays one featured print at a time, drawn from any collection. The artwork and caption share the header width. On portrait screens up to 720px wide, pan across landscapes with a horizontal swipe or the position bar. Wider layouts show the complete landscape, so the caption may fall below the fold on short screens. Square and portrait images appear in full against a warm gray background.
+Each print has two renditions. **A** shows the landscape alone. **B** adds the traveler. The gallery pairs each study with the card that inspired it and credits the original illustrator. Both renditions are free to download and print when the gallery opens.
 
-Use the arrows or keyboard to browse. Swiping between prints also works when the image fits the frame. The image and title open the selected rendition, and the collection name opens its grid. The homepage remembers the current print in browser history. The first published print is the fallback when no prints are featured.
+| Print | Study | Inspiration | Original illustrator |
+|:---|:---|:---|:---|
+| 01 | [Storm over Otaria](docs/previews/storm-over-otaria.webp) | Plains · 333 | Eric Peterson |
+| 02 | [Low Tide at Balshan Bay](docs/previews/low-tide-at-balshan-bay.webp) | Island · 338 | Rob Alexander |
+| 03 | [The Fens of Otaria](docs/previews/the-fens-of-otaria.webp) | Swamp · 339 | Jerry Tiritilli |
+| 04 | [Dusk in the Pardics](docs/previews/dusk-in-the-pardics.webp) | Mountain · 346 | Tony Szczudlo |
+| 05 | [The Road to Krosa](docs/previews/the-road-to-krosa.webp) | Forest · 349 | Jerry Tiritilli |
 
-The [phone-size preview](http://localhost:8884/pg-mobile.html) embeds the local homepage at up to 390 × 844 pixels. It is only copied to Studio and is excluded from both WordPress packages.
+## How the gallery works
 
-The viewer displays the full painting on a warm white background. The Inspiration button opens a dialog with the source card, illustrator credit, comparison and Spellbinder link. The current records each have one source card. Select the card to enlarge it. Expand and select the image again to zoom into the original. Each print in a collection has its own named rendition controls when more than one version is available. These change only that print, including the expanded view and the link to its individual page. Browser Back restores the grid choices. The viewer remembers the selected rendition as you browse and falls back to the first one if needed. The close button stays above the zoomed image. Escape also closes dialogs.
+A [WordPress block theme](theme/planar-gallery) frames the artwork. The [Planar Collection plugin](plugin/planar-collection) renders the gallery and keeps track of prints, collections, planes, and renditions. On smaller screens, each landscape opens at a chosen focal point and visitors can pan across it.
 
-## Collection and artwork URLs
+The [development guide](docs/development.md) covers local setup, building the theme and plugin, and managing the catalog through the WordPress REST API. This repository includes web previews. The 5K originals and card scans live in the gallery’s media library.
 
-The WordPress page at /collections/ uses the page-collections template. It automatically lists collections with published prints. Each collection is a planar_collection taxonomy term with a permanent slug. WordPress renders its grid at /collections/{collection-slug}/ with the taxonomy-planar_collection template. The print URL is /art/{collection-slug}/{print-slug}/. Additional renditions use a fragment such as #paladin. Previous and Next stay within the print’s collection.
+Built and maintained by [Nick Diego](https://nickdiego.com/).
 
-Planes use the separate `planar_plane` taxonomy on artworks. A collection can span planes, and many collections can share a plane. The directory derives the plane names from the prints in each collection. The gallery has no plane archive pages or plane-based permalink segments.
+---
 
-The original /collection/ URL redirects to /collections/odyssey/. Each of the five original /art/{land}/ paths redirects to the print with the matching _pg_legacy_slug. Keep these private fields when migrating. Flush WordPress rewrite rules once after upgrading an existing installation. Install the updated plugin and theme together.
-
-## Managing the local site
-
-Run the scripts from the repository root with WordPress Studio CLI and Node.js 20 or later. On a fresh checkout, link a dedicated Studio installation and the local Odyssey assets. The assets folder contains `downloads/` and `media/` with the files named in `scripts/odyssey.json`. The links are local to this machine.
-
-```sh
-mkdir -p local
-ln -s /absolute/path/to/wordpress local/site
-ln -s /absolute/path/to/odyssey-assets local/assets
-studio --version
-studio start --path "$(cd local/site && pwd -P)" --skip-browser --skip-log-details
-```
-
-For a new, empty Studio site, run `sh scripts/setup-local.sh` once. It activates the theme and plugin, sets local permalinks, discourages indexing and imports the five prints. On an existing site, use the following commands to sync code and check the gallery.
-
-```sh
-sh scripts/sync-local.sh
-node scripts/check.mjs
-```
-
-The sync script copies the theme, plugin and phone preview. The checks expect the initial five works and verify routes, plane assignments, previews and original file hashes. Set `PLANAR_URL` to the local site origin if Studio uses a different port. The default is `http://localhost:8884`.
-
-Sites upgrading from the old `pg_plane` field can run `scripts/migrate-planes.php` once with Studio WP-CLI eval-file from inside the Studio site. It preserves the old values for rollback. The gallery and REST API use only the taxonomy. New installations seed the taxonomy directly.
-
-To build installable ZIPs from the current commit, run the following commands.
-
-```sh
-mkdir -p packages
-git archive --format=zip --output=packages/planar-collection.zip HEAD:plugin planar-collection
-git archive --format=zip --output=packages/planar-gallery.zip HEAD:theme planar-gallery
-```
-
-## Editing without wp-admin
-
-The Studio CLI can query and change content locally. For example, list the artwork IDs with this command.
-
-```sh
-studio wp --path "$(cd local/site && pwd -P)" post list --post_type=planar_artwork --fields=ID,post_title,post_name,menu_order
-```
-
-The plugin exposes its fields through the WordPress REST API. Use the standard authenticated WordPress content and media tools. No plugin-specific API key is needed.
-
-1. Add each approved rendition and the optional reference card as Media Library attachments. Record their numeric IDs and alt text. The viewer assumes 5120 × 2880 PNG originals. The local importer registers existing 480, 960, 1600, 2560 and 3840 px WebPs as attachment sizes. Normal WordPress uploads can use generated sizes.
-2. Find or create the collection at `/wp-json/wp/v2/collections` and the plane at `/wp-json/wp/v2/planes`. Set the artwork’s top-level `collections` and `planes` fields to arrays of numeric term IDs. Each print has one collection. Use `planes: []` for a print without a known plane. Query prints across collections with `/wp-json/wp/v2/artworks?planes={term_id}`. Use a unique title-based print slug independent of the card name. Keep both slugs stable as you edit titles. Create the artwork as a draft with an excerpt for the scene description, menu_order for position and the landscape attachment as featured_media.
-3. Set the following registered meta fields. Keep pg_number a string for collector numbers with letters.
-
-| Fields | Values |
-|---|---|
-| pg_renditions | Ordered array of objects with slug, label and numeric media ID. Each may override model. The first is the default. |
-| pg_model | Default AI model display credit. The initial five use the project owner's supplied label GPT 6.3 Astra High. |
-| pg_inspiration | Short note on the original illustration and its interpretation |
-| pg_card | Original card attachment ID |
-| pg_landscape, pg_paladin | Legacy fallback IDs when pg_renditions is absent or empty |
-| pg_print_number | Stable integer print number within the collection, independent of the original card number and display order |
-| pg_featured_order | Positive integers include prints on the homepage in ascending order, with ties resolved by post ID. Zero or an unset field omits a print from the selection. |
-| pg_featured_rendition | Rendition slug to display on the homepage. Defaults to the first available rendition. |
-| pg_featured_focus | Horizontal center of the portrait view as an integer percentage of image width, measured from the left. Defaults to 50 and stops at the image edges. |
-| pg_series, pg_year | Set name and integer year |
-| pg_card_name, pg_number, pg_artist, pg_type, pg_mana | Card name, printing credit and details |
-| pg_link, pg_traveler | HTTPS card page and description of the traveler |
-
-Example rendition list with illustrative attachment IDs
-
-```json
-[
-  {"slug":"landscape","label":"Landscape","media":101},
-  {"slug":"paladin","label":"Paladin","media":102},
-  {"slug":"at-dusk","label":"At dusk","media":103}
-]
-```
-
-Keep slugs unique per artwork and stable for links. The plugin reserves letters by rendition slug in the private _pg_rendition_letters field. Reordering the array preserves the letters. Retain the map when migrating content.
-
-The collection grid shows the selected rendition number, such as Print 01A. The print details show the base number, such as 01, below Collection. Each rendition shows its number beside its name, such as Landscape 01A and Paladin 01B. A print with one rendition has no letter or selector. The display assumes AI-generated renditions. No prompts are published.
-
-4. Check the source credit, new record, download resolution and both editions in Studio. The gallery queries published, non-password-protected works. A published record on this local site stays local.
-
-## WordPress.com later
-
-Connect the destination site once and enable the required [MCP tools](https://wordpress.com/support/mcp/mcp-capabilities/). Verify media upload and editing an artwork draft with its custom fields on that host before using it routinely. WP-CLI is a fallback for batch imports and large originals. Code can ship independently through [GitHub deployments](https://developer.wordpress.com/docs/get-started/create-site/). Migrate content and media together or remap attachment IDs when moving between sites. Verify the original PNG downloads after WordPress.com image processing. Live MCP access and deployment have not been configured.
-
-The initial local library has 188,182,296 bytes across 65 files. It includes 10 full-resolution editions, 50 responsive images and 5 card scans. Hosting storage may differ if the destination generates additional sizes. Keep working files and rejected variants outside the library. The original card destinations on Spellbinder still need a live check before public launch.
+Planar Gallery is unofficial Fan Content permitted under the [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy). It is not approved or endorsed by Wizards of the Coast. Portions of the materials used are property of Wizards of the Coast. © Wizards of the Coast LLC.

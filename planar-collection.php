@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Planar Collection
  * Description: Artwork records and a server-rendered gallery block.
- * Version: 0.13.1
+ * Version: 0.14.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  */
@@ -18,7 +18,7 @@ const COLLECTION = 'planar_collection';
 const PLANE = 'planar_plane';
 const FIELDS = [
     'print_number' => 'integer',
-    'featured_order' => 'integer', 'featured_rendition' => 'string', 'featured_focus' => 'integer',
+    'featured_order' => 'integer', 'featured_rendition' => 'string',
     'landscape' => 'integer', 'paladin' => 'integer', 'card' => 'integer',
     'card_name' => 'string', 'series' => 'string', 'year' => 'integer',
     'number' => 'string', 'artist' => 'string', 'mana' => 'string',
@@ -56,6 +56,13 @@ function register_collection() {
             'sanitize_callback' => 'integer' === $type ? 'absint' : ( 'link' === $name ? __NAMESPACE__ . '\\clean_link' : 'sanitize_text_field' ),
         ] );
     }
+    register_post_meta( TYPE, 'pg_featured_focus', [
+        'type' => 'integer', 'single' => true, 'default' => 50, 'revisions_enabled' => true,
+        'show_in_rest' => [ 'schema' => [ 'minimum' => 0, 'maximum' => 100 ] ],
+        'sanitize_callback' => static function ( $value ) {
+            return min( 100, max( 0, (int) $value ) );
+        },
+    ] );
     register_post_meta( TYPE, 'pg_renditions', [
         'type' => 'array', 'single' => true, 'revisions_enabled' => true,
         'show_in_rest' => [ 'schema' => [
@@ -78,6 +85,18 @@ function clean_link( $url ) {
     return 'https' === wp_parse_url( $url, PHP_URL_SCHEME ) ? esc_url_raw( $url, [ 'https' ] ) : '';
 }
 add_action( 'init', __NAMESPACE__ . '\\register_collection' );
+add_action( 'enqueue_block_editor_assets', static function () {
+    $screen = get_current_screen();
+    if ( ! $screen || 'post' !== $screen->base || TYPE !== $screen->post_type ) {
+        return;
+    }
+    wp_enqueue_script(
+        'planar-artwork-focus', plugins_url( 'artwork-focus.js', __FILE__ ),
+        [ 'wp-components', 'wp-core-data', 'wp-data', 'wp-editor', 'wp-element', 'wp-plugins' ], '0.14.0', true
+    );
+    wp_enqueue_style( 'planar-artwork-focus', plugins_url( 'artwork-focus.css', __FILE__ ), [], '0.14.0' );
+} );
+
 register_activation_hook( __FILE__, function () {
     register_collection();
     flush_rewrite_rules( false );
@@ -230,7 +249,8 @@ function catalog( $term_id = 0, $featured = false ) {
         }
         $number = $entry['print_number'] ? sprintf( '%02d', $entry['print_number'] ) : '';
         $entry['print_code'] = $number;
-        $entry['focus'] = is_numeric( $entry['featured_focus'] ) ? min( 100, max( 0, (int) $entry['featured_focus'] ) ) : 50;
+        $focus = get_post_meta( $post->ID, 'pg_featured_focus', true );
+        $entry['focus'] = is_numeric( $focus ) ? min( 100, max( 0, (int) $focus ) ) : 50;
         unset( $entry['landscape'], $entry['paladin'] );
         $entry['renditions'] = [];
         foreach ( $renditions as $variant ) {

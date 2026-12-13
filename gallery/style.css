@@ -95,7 +95,8 @@ body:has(.planar dialog[open]){overflow:hidden}
 #viewer{width:100%;height:100%;max-height:100%;padding:0;border-radius:0;overflow:hidden}
 #canvas{position:absolute;inset:0 0 62px;overflow:auto;display:grid;place-items:center;grid-template-columns:100%}
 #large{width:min(100%,calc((100svh - 62px) * var(--image-ratio)));aspect-ratio:var(--image-ratio);cursor:zoom-in}
-#large:focus-visible{outline-offset:-4px}
+#large:focus-visible{outline:2px solid white;outline-offset:-4px;box-shadow:0 0 0 2px var(--ink)}
+#canvas.zoom:has(#large:focus-visible)::after{content:"";position:fixed;inset:0 0 62px;pointer-events:none;box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px white}
 #canvas.zoom #large{width:var(--native-width);max-width:none;place-self:start;cursor:zoom-out}
 .planar .viewbar{position:absolute;bottom:0;width:100%;height:62px;justify-content:center;gap:26px;font-size:13px}
 .planar .collection-bar{margin-top:clamp(22px,3.5vh,54px);margin-bottom:26px;align-items:end;gap:16px}
@@ -108,9 +109,9 @@ body:has(.planar dialog[open]){overflow:hidden}
 /* Clip the leading separator when a rendition wraps to a new line. */
 .previews button+button:before{content:"/" / "";position:absolute;right:calc(100% + 7px);color:#b9b9b2;font-weight:440;pointer-events:none}
 .planar .previews button:focus-visible{outline-offset:2px}
-.planar .previews [aria-pressed=true]{font-weight:500;color:var(--ink)}
+.planar .previews [aria-pressed=true]{font-weight:500;color:var(--ink);text-decoration:underline var(--underline);text-underline-offset:3px}
 .planar .previews button:hover{text-decoration:underline var(--underline);text-underline-offset:3px}
-.directory{display:grid;gap:48px;padding-bottom:6vw}
+.directory{display:grid;gap:48px;padding-bottom:max(72px,6vw)}
 .planar .series{display:block;container-type:inline-size}
 .samples{display:flex;flex-wrap:wrap;gap:6px}
 .samples img{flex:1 1 0;min-width:0;aspect-ratio:16/9;object-fit:contain}
@@ -126,7 +127,7 @@ body:has(.planar dialog[open]){overflow:hidden}
  .samples img{flex-basis:45%}
  .samples img:first-child:nth-last-child(odd){flex-basis:100%}
 }
-.works-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(32px,4vw,76px) clamp(20px,2.3vw,44px);padding-bottom:6vw}
+.works-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(32px,4vw,76px) clamp(20px,2.3vw,44px);padding-bottom:max(78px,6vw)}
 .planar .work-item{min-width:0;position:relative;grid-column:span 2;align-self:start}
 .planar .work-link{display:block}
 .work-link .title{text-wrap:balance;overflow-wrap:anywhere}
@@ -151,7 +152,9 @@ body:has(.planar dialog[open]){overflow:hidden}
 @media (hover:none),(pointer:coarse){.planar .expand{opacity:1;bottom:12px;right:12px;width:36px;height:36px}}
 @media(prefers-reduced-motion:no-preference){.planar .expand{transition:opacity .18s,background-color .18s}}
 .single-view>main,.featured-view>main{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;padding-block:16px calc(var(--header) / 2 - 6px)}
-.featured{margin-block:0}
+.featured{position:relative;margin-block:0}
+.featured .outgoing{position:absolute;inset:0 0 auto;overflow:hidden;pointer-events:none;background:var(--paper)}
+.featured .outgoing img{max-width:none;object-fit:contain}
 .pan-window.matted{background:#eeeee9}
 .pan-window:not(.matted) #scene{aspect-ratio:revert}
 .planar .featured-art{display:block;touch-action:pan-y pinch-zoom}
@@ -168,14 +171,19 @@ body:has(.planar dialog[open]){overflow:hidden}
 @media(max-width:720px) and (orientation:portrait){
  .featured.pan-ready .pan-window{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
  .pan-ready .pan-window::-webkit-scrollbar{display:none}
- .featured{--frame-height:clamp(100vw,100svh - 310px,135vw)}
+ /* Keep the disclaimer in normal flow after the first screen of artwork. */
+ .featured-view>main{min-height:calc(100svh - var(--header))}
+ .featured{--frame-height:clamp(60vw,100svh - var(--header) - 154px,182vw)}
  .pan-window.matted #scene{height:var(--frame-height)}
  .planar .pan-ready .featured-art{width:auto;height:var(--frame-height);aspect-ratio:var(--ratio);touch-action:auto}
- .pan-ready .pan-control{display:block;appearance:none;margin:0;padding:0;border:0;width:100%;height:30px;cursor:ew-resize;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
+ .pan-ready .pan-control{display:block;-webkit-appearance:none;appearance:none;box-shadow:none;filter:none;margin:0;padding:0;border:0;width:100%;height:30px;cursor:ew-resize;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
  .pan-ready .pan-control:focus-visible{outline-offset:-2px}
- .pan-control::-webkit-slider-thumb{appearance:none;width:var(--portion);height:3px;border-radius:2px;background:var(--muted)}
- .pan-control::-moz-range-thumb{width:var(--portion);height:3px;border:none;border-radius:2px;background:var(--muted)}
+ .pan-control::-webkit-slider-runnable-track{background:transparent;border:0;box-shadow:none}
+ .pan-control::-moz-range-track{background:transparent;border:0;box-shadow:none}
+ .pan-control::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;border:0;box-shadow:none;filter:none;width:var(--portion);height:3px;border-radius:2px;background:var(--muted)}
+ .pan-control::-moz-range-thumb{box-shadow:none;filter:none;width:var(--portion);height:3px;border:none;border-radius:2px;background:var(--muted)}
  .featured.pan-ready figcaption{padding-top:0}
+ .featured [data-step]:focus-visible{outline-offset:-3px}
 }
 @media(max-width:540px){
  .featured figcaption{gap:6px;padding-top:12px}
@@ -229,7 +237,7 @@ body:has(.planar dialog[open]){overflow:hidden}
  .single-view>main{padding-top:12px}
  .planar .renditions{gap:24px}
  .planar .collection-bar{margin:24px auto;flex-wrap:wrap}
- .works-grid{grid-template-columns:1fr;padding-bottom:48px}
+ .works-grid{grid-template-columns:1fr}
  .legend{margin-top:14px}
  .planar dialog{padding:48px 24px 28px}
  .folio{grid-template-columns:1fr}
@@ -243,6 +251,7 @@ body:has(.planar dialog[open]){overflow:hidden}
  .planar .viewbar{font-size:12px;gap:10px;text-align:center}
 }
 @media(max-width:380px){
+ .featured.pan-ready figcaption{min-height:68px}
  .planar .links{gap:12px;font-size:12px}
  .planar .brand{font-size:16px}
  .planar .save{padding:0 10px}

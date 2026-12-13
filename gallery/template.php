@@ -6,6 +6,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
  data-works="<?php echo esc_attr( wp_json_encode( $archive ? [] : array_values( $works ) ) ); ?>"
  data-initial="<?php echo (int) $initial; ?>">
 <?php include __DIR__ . '/symbols.php'; ?>
+<span id="new-tab" hidden>Opens in a new tab</span>
 <header>
     <a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">Planar Gallery</a>
     <nav class="links">
@@ -18,8 +19,8 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
     <p>Planar Gallery explores the planes of <em>Magic: The Gathering</em> through landscape studies. Each collection draws on existing card art to reimagine the terrain, light, and atmosphere of these worlds.</p>
     <p>All images are AI-generated and free to download and print. The model is listed below each title. Open Inspiration to see the original card art and illustrator credits.</p>
     <p class="byline">
-        <span>Built and maintained by <a href="https://nickdiego.com/" target="_blank" rel="noopener">Nick Diego</a></span>
-        <a href="https://x.com/nickmdiego" target="_blank" rel="noopener">@nickmdiego on X <svg aria-hidden="true"><use href="#external"/></svg></a>
+        <span>Built and maintained by <a href="https://nickdiego.com/" target="_blank" rel="noopener" aria-describedby="new-tab">Nick Diego</a></span>
+        <a href="https://x.com/nickmdiego" target="_blank" rel="noopener" aria-describedby="new-tab">@nickmdiego on X <svg aria-hidden="true"><use href="#external"/></svg></a>
     </p>
 </dialog>
 <main>
@@ -85,7 +86,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
 </noscript>
 <dialog id="inspiration" aria-labelledby="sourceHeading">
     <div class="folio">
-        <button class="mount" data-open="reference" aria-haspopup="dialog" aria-label="Enlarge original card">
+        <button class="mount" data-open="reference" aria-haspopup="dialog" aria-label="Enlarge original card" aria-describedby="scan">
             <img id="scan" <?php if ( $work['card'] ) : ?>src="<?php echo esc_url( $work['card']['original'] ); ?>"<?php endif; ?> width="488" height="680" loading="lazy" alt="<?php echo esc_attr( $work['card_name'] . ' by ' . $work['artist'] ); ?>">
             <svg><use href="#expand"/></svg>
         </button>
@@ -98,7 +99,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
                 <div><dt>Plane</dt><dd id="plane"><?php echo esc_html( $work['plane'] ); ?></dd></div>
                 <div><dt>Card type</dt><dd id="type"><?php echo esc_html( $work['type'] ); ?></dd></div>
             </dl>
-            <a class="out" id="spell" href="<?php echo esc_url( $work['link'] ); ?>" target="_blank" rel="noopener">View on Spellbinder <svg><use href="#external"/></svg></a>
+            <a class="out" id="spell" href="<?php echo esc_url( $work['link'] ); ?>" target="_blank" rel="noopener" aria-describedby="new-tab">View on Spellbinder <svg><use href="#external"/></svg></a>
         </div>
     </div>
 </dialog>

@@ -22,7 +22,9 @@ Use the arrows or keyboard to browse. Swiping between prints also works when the
 
 The [phone-size preview](http://localhost:8884/pg-mobile.html) embeds the local homepage at up to 390 × 844 pixels. It is only copied to Studio and is excluded from both WordPress packages.
 
-The viewer displays the full painting on a warm white background. The Inspiration button opens a dialog with the source card, illustrator credit, comparison and Spellbinder link. The current records each have one source card. Select the card to enlarge it. Expand and select the image again to zoom into the original. Each print in a collection has its own named rendition controls when more than one version is available. These change only that print, including the expanded view and the link to its individual page. Browser Back restores the grid choices. The viewer remembers the selected rendition as you browse and falls back to the first one if needed. The close button stays above the zoomed image. Escape also closes dialogs.
+The expanded viewer shows the full painting against a dark background on desktop and in landscape orientation. On portrait phones, landscape paintings fill the screen around the same focal point used on the homepage. Drag to pan, pinch to zoom or double-tap to toggle zoom. Tap once to hide or restore the controls. The fit button shows the whole painting. With the artwork focused, use the arrow keys to pan and Enter to toggle zoom.
+
+The Inspiration button opens a dialog with the source card, illustrator credit, comparison and Spellbinder link. The current records each have one source card. Select the card to enlarge it. Each print in a collection has its own named rendition controls when more than one version is available. These change only that print, including the expanded view and the link to its individual page. Browser Back restores the grid choices. The viewer remembers the selected rendition as you browse and falls back to the first one if needed. The close button stays above the zoomed image. Escape also closes dialogs.
 
 ## Collection and artwork URLs
 

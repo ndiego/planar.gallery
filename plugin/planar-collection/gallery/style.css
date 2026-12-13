@@ -75,9 +75,9 @@ body:has(.planar dialog[open]){overflow:hidden}
 .planar .notice a{display:inline;text-decoration:underline var(--underline) 1px;text-underline-offset:2px}
 #reference{width:fit-content;background:transparent;padding:0;overflow:visible}
 #largeCard{width:min(86vw,59svh,488px);border-radius:4.5% / 3%}
-#reference .exit,#viewer .exit{background:rgb(255 255 255 / 72%);color:var(--ink);top:16px;right:16px;width:44px;height:44px;border:1px solid #2223201a;box-shadow:0 2px 8px #1516120a}
+#reference .exit{background:rgb(255 255 255 / 72%);color:var(--ink);top:16px;right:16px;width:44px;height:44px;border:1px solid #2223201a;box-shadow:0 2px 8px #1516120a}
 #reference .exit{position:fixed}
-:is(#reference,#viewer) .exit:is(:hover,:focus-visible){background:#fff}
+#reference .exit:is(:hover,:focus-visible){background:#fff}
 #guide h2{font-size:24px;margin:12px 0 0}
 #guide #version{margin:6px 0 22px}
 .wall{background:#e2e0da;display:grid;place-items:center;aspect-ratio:1.9}
@@ -90,13 +90,47 @@ body:has(.planar dialog[open]){overflow:hidden}
 .planar .save{background:var(--ink);color:white;padding:0 18px;min-height:48px;border-radius:3px;font-size:13px;width:100%}
 .planar .save span{margin-left:auto;color:#e1dfd8;font-size:12px}
 .planar .save:hover{background:#44463d;color:white}
-#viewer{width:100%;height:100%;max-height:100%;padding:0;border-radius:0;overflow:hidden}
-#canvas{position:absolute;inset:0 0 62px;overflow:auto;display:grid;place-items:center;grid-template-columns:100%}
-#large{width:min(100%,calc((100svh - 62px) * var(--image-ratio)));aspect-ratio:var(--image-ratio);cursor:zoom-in}
-#large:focus-visible{outline:2px solid white;outline-offset:-4px;box-shadow:0 0 0 2px var(--ink)}
-#canvas.zoom:has(#large:focus-visible)::after{content:"";position:fixed;inset:0 0 62px;pointer-events:none;box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px white}
-#canvas.zoom #large{width:var(--native-width);max-width:none;place-self:start;cursor:zoom-out}
-.planar .viewbar{position:absolute;bottom:0;width:100%;height:62px;justify-content:center;gap:26px;font-size:13px}
+/* The expanded artwork owns the viewport. Controls float clear of safe areas. */
+#viewer{
+ --glass:rgb(250 250 248 / 80%);--inset:clamp(14px,2vw,24px);
+ position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-height:none;
+ padding:0;border-radius:0;overflow:hidden;background:#111210;color:var(--ink)
+}
+#viewer::backdrop{background:#111210}
+#canvas{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#canvas.movable{cursor:grab}
+#canvas.movable:active{cursor:grabbing}
+#canvas:focus-visible{outline:2px solid white;outline-offset:-4px;box-shadow:inset 0 0 0 2px var(--ink)}
+#canvas img{position:absolute;inset:0 auto auto 0;max-width:none;transform-origin:0 0;pointer-events:none}
+#viewer :is(.exit,.viewer-zoom,.viewbar){position:absolute;z-index:1}
+#viewer .exit,#viewer .viewer-zoom,#viewer .viewbar button{
+ border:0;border-radius:32px;background:var(--glass);color:var(--ink);box-shadow:0 1px 8px #14141012;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)
+}
+#viewer .exit,#viewer .viewer-zoom{top:calc(var(--inset) + env(safe-area-inset-top))}
+#viewer .exit{right:calc(var(--inset) + env(safe-area-inset-right))}
+#viewer .viewer-zoom{display:flex;left:calc(var(--inset) + env(safe-area-inset-left))}
+#viewer button{height:44px;width:44px;border-radius:50%}
+#viewer button svg{width:20px;height:20px}
+#viewer button[data-zoom] svg{width:17px;height:17px;stroke-width:1.8}
+#viewer button:is(:hover,:focus-visible){color:var(--ink);background:white}
+#viewer :is(button,input):focus-visible{outline:2px solid white;outline-offset:2px;box-shadow:0 0 0 5px #171815}
+#viewer .viewbar{
+ display:flex;justify-content:space-between;align-items:center;pointer-events:none;
+ inset:auto calc(var(--inset) + env(safe-area-inset-right)) calc(var(--inset) + env(safe-area-inset-bottom)) calc(var(--inset) + env(safe-area-inset-left))
+}
+#viewer .viewbar>*{pointer-events:auto}
+.viewer-pan{
+ -webkit-appearance:none;appearance:none;width:min(36vw,200px);height:44px;padding:0;margin:0;border:0;
+ background:linear-gradient(#fff7,#fff7) center/100% 2px no-repeat;box-shadow:none;cursor:ew-resize
+}
+.viewer-pan::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:var(--portion);height:4px;border:0;border-radius:4px;background:white;box-shadow:none}
+.viewer-pan::-moz-range-thumb{width:var(--portion);height:4px;border:0;border-radius:4px;background:white;box-shadow:none}
+.viewer-pan::-moz-range-track{background:none;border:0}
+#viewer.quiet :is(.viewbar,.viewer-zoom,.exit){opacity:0;visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ #viewer :is(.viewbar,.viewer-zoom,.exit){transition:opacity .16s,visibility .16s}
+}
 .planar .collection-bar{margin-top:clamp(22px,3.5vh,54px);margin-bottom:26px;align-items:end;gap:16px}
 .planar .collection-bar h1{font-size:22px;letter-spacing:-.035em}
 .plane-name{color:var(--ink);margin:0 6px 0 3px}
@@ -139,12 +173,12 @@ body:has(.planar dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){.frame:hover img{transform:scale(1.025)}}
 
 .planar .art{position:relative}
-.planar .expand{position:absolute;right:16px;bottom:16px;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fafaf8eb;color:var(--ink);opacity:0;box-shadow:0 2px 8px #15161216}
+.planar .expand{position:absolute;right:16px;bottom:16px;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgb(250 250 248 / 60%);color:var(--ink);opacity:0;box-shadow:0 2px 8px #15161216}
 .planar .expand svg{width:18px;height:18px}
 .planar .work-item .expand{top:14px;bottom:auto;right:14px}
-.planar .expand:hover{background:white;color:var(--ink)}
-.single-view .art .expand{opacity:1;background:rgb(250 250 248 / 72%)}
-.single-view .art:is(:hover,:focus-visible) .expand{background:rgb(250 250 248 / 92%)}
+@media (hover:hover){.planar .expand:hover{background:rgb(250 250 248 / 80%)}}
+.single-view .art .expand{opacity:1}
+.single-view .art:focus-visible .expand,.work-item .expand:focus-visible{background:white}
 .work-link:is(:has(.frame:hover),:focus-visible) + .expand,
 .work-item .expand:is(:hover,:focus-visible){opacity:1}
 @media (hover:none),(pointer:coarse){.planar .expand{opacity:1;bottom:12px;right:12px;width:36px;height:36px}}
@@ -245,7 +279,6 @@ body:has(.planar dialog[open]){overflow:hidden}
  #credit{font-size:20px;margin:8px 0 12px}
  .planar .notes dl{margin:18px 0}
  .planar .sizes{gap:10px}
- .planar .viewbar{font-size:12px;gap:10px;text-align:center}
 }
 @media(max-width:380px){
  .featured.pan-ready figcaption{min-height:68px}

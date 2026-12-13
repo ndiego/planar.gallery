@@ -110,9 +110,13 @@ for (const post of records) {
     assert.equal(other.schema.isBasedOn.creator.name,other.artist);
     assert.deepEqual(other.schema.image.map(image=>image.contentUrl),other.renditions.map(r=>r.image.original));
   }
-  assert(page.includes('aria-label="Toggle zoom" aria-pressed="false"'));
+  for (const html of [page,collection]) {
+    assert(html.includes('id="viewer" aria-label="Expanded artwork"'));
+    assert(html.includes('data-zoom="fit"') && html.includes('class="viewer-pan"'));
+  }
   const work = works.find(w=>w.url===post.link);
   assert.deepEqual(work.renditions.map(r=>r.print_label),[number+'A',number+'B']);
+  assert.equal(work.focus,post.meta.pg_featured_focus);
   assert.equal(work.print_code,code);
   assert.deepEqual(work.renditions.map(r=>r.print_code),[code+'A',code+'B']);
   assert(page.includes('<dialog id="inspiration"'));

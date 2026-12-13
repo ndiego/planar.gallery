@@ -24,7 +24,7 @@ for (const modal of root.querySelectorAll('dialog')) {
 }
 for (const button of root.querySelectorAll('[data-open]')) {
   button.onclick = () => {
-    if (button.dataset.open === 'viewer') expanded();
+    if (button.dataset.open === 'viewer') return expanded();
     if (button.dataset.open === 'guide') $('#paper').src = imageURL(edition.image,960);
     if (button.dataset.open === 'reference') $('#largeCard').src = $('#scan').src;
     $('#'+button.dataset.open).showModal();
@@ -161,61 +161,302 @@ if ($('.featured')) {
   return;
 }
 
-let zoomSource;
-function resetZoom() {
-  $('#canvas').classList.remove('zoom');
-  $('#large').setAttribute('aria-pressed','false');
-}
-function showExpanded(image,title) {
-  const large = $('#large');
-  zoomSource = image.original;
-  resetZoom();
-  large.width = image.width;
-  large.height = image.height;
-  large.style.setProperty('--native-width',image.width+'px');
-  large.style.setProperty('--image-ratio',image.width / image.height);
-  large.sizes = 'min(100vw, calc((100svh - 62px) * '+(image.width / image.height)+'))';
-  large.srcset = image.set || Object.entries(image.sizes).map(([w,url])=>url+' '+w+'w').join(', ');
-  large.src = image.src || imageURL(image,1600);
-  large.alt = image.alt;
-  large.setAttribute('aria-label','Toggle zoom. '+(image.alt || title));
-  text('#current',title);
-}
-$('#viewer').onclose = resetZoom;
-$('#large').onclick = e => {
-  const area = $('#canvas');
-  const rect = e.currentTarget.getBoundingClientRect();
-  const x = e.detail ? (e.clientX - rect.left) / rect.width : .5;
-  const y = e.detail ? (e.clientY - rect.top) / rect.height : .5;
-  const zoomed = area.classList.toggle('zoom');
-  const large = e.currentTarget;
-  large.setAttribute('aria-pressed',String(zoomed));
-  if (zoomed) {
-    large.src = zoomSource;
-    large.removeAttribute('srcset');
-    area.scrollTo(x * large.offsetWidth - area.clientWidth/2, y * large.offsetHeight - area.clientHeight/2);
+const showExpanded = (() => {
+  // Shared by the print page and the collection preview. Positions are CSS pixels
+  // in the dialog, with a scale relative to the original artwork dimensions.
+  const viewer = $('#viewer');
+  const canvas = $('#canvas');
+  const pan = $('.viewer-pan');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (v,low,high) => Math.min(high,Math.max(low,v));
+  const pointers = new Map();
+  let large = $('#large'), artwork, pending, focus, x, y, scale, fit, initial, maximum;
+  let frameWidth, frameHeight, motion, lastTap, tapTimer, drag, original;
+
+  function paint() {
+    const width = artwork.width * scale;
+    const height = artwork.height * scale;
+    const dx = width - frameWidth, dy = height - frameHeight;
+    x = dx > 0 ? clamp(x,-dx,0) : -dx/2;
+    y = dy > 0 ? clamp(y,-dy,0) : -dy/2;
+    $('[data-zoom="fit"]').setAttribute('aria-label',scale <= fit*1.01 && initial > fit ? 'Fill screen' : 'Fit full artwork');
+    large.style.transform = 'translate3d('+x+'px,'+y+'px,0) scale('+scale+')';
+    canvas.classList.toggle('movable',dx > 1 || dy > 1);
+    pan.hidden = dx <= 1;
+    if (!pan.hidden) {
+      pan.style.setProperty('--portion',Math.max(10,100*frameWidth/width)+'%');
+      pan.value = -1000 * x/dx;
+      pan.setAttribute('aria-valuetext', Math.round(-100*x/dx)+'% across');
+    }
   }
-};
-$('#large').onkeydown = e => {
-  if (['Enter',' '].includes(e.key)) { e.preventDefault(); e.currentTarget.click(); }
-};
+
+  function startScale(image,w,h) {
+    return w <= 940 && h > w && image.width > image.height ? h/image.height : Math.min(w/image.width,h/image.height);
+  }
+  function layout() {
+    frameWidth = canvas.clientWidth;
+    frameHeight = canvas.clientHeight;
+    const w = frameWidth/artwork.width, h = frameHeight/artwork.height;
+    fit = Math.min(w,h);
+    initial = startScale(artwork,frameWidth,frameHeight);
+    maximum = Math.max(initial,1,fit*3);
+    scale = initial;
+    x = frameWidth/2 - artwork.width*scale*focus/100;
+    y = 0;
+    large.sizes = Math.ceil(artwork.width*scale)+'px';
+    paint();
+  }
+
+  function stopMotion() {
+    cancelAnimationFrame(motion);
+  }
+  function resetInput() {
+    stopMotion();
+    clearTimeout(tapTimer);
+    lastTap = drag = null;
+    pointers.clear();
+  }
+  function cleanLayers() {
+    canvas.querySelectorAll('.fading').forEach(layer=>layer.remove());
+  }
+  new ResizeObserver(()=>{
+    if (!viewer.open || !artwork || (frameWidth === canvas.clientWidth && frameHeight === canvas.clientHeight)) return;
+    resetInput();
+    cleanLayers();
+    layout();
+  }).observe(canvas);
+
+  function showExpanded(image,title,point,preview) {
+    const opening = !viewer.open;
+    if (opening) viewer.showModal();
+    resetInput();
+    viewer.classList.remove('quiet');
+    const next = new Image(image.width,image.height);
+    next.alt = image.alt || title;
+    next.draggable = false;
+    next.style.width = image.width+'px';
+    pending = next;
+
+    function display() {
+      if (pending !== next || !viewer.open) return;
+      const old = large;
+      old.removeAttribute('id');
+      next.id = 'large';
+      large = next;
+      artwork = image;
+      original = null;
+      focus = point ?? 50;
+      canvas.append(large);
+      layout();
+      text('#current',title);
+      if (!opening && !reduced.matches && old.naturalWidth) {
+        const layer = document.createElement('div');
+        layer.className = 'fading';
+        layer.setAttribute('aria-hidden','true');
+        layer.append(old);
+        canvas.append(layer);
+        const fade = layer.animate([{opacity:1},{opacity:0}],{duration:320,easing:'ease-in-out'});
+        fade.onfinish = fade.oncancel = () => layer.remove();
+      } else old.remove();
+    }
+
+    // Use the already visible thumbnail while the larger WebP is on its way.
+    if (opening) {
+      if (preview) next.src = preview;
+      display();
+    } else {
+      next.sizes = Math.ceil(startScale(image,canvas.clientWidth,canvas.clientHeight)*image.width)+'px';
+    }
+    next.srcset = image.set || Object.entries(image.sizes).map(([w,url])=>url+' '+w+'w').join(', ');
+    next.src = image.src || imageURL(image,1600);
+    if (!opening) next.decode().then(display,()=>{
+      if (pending !== next || !viewer.open) return;
+      if (next.naturalWidth) display();
+      else if (preview) {
+        next.removeAttribute('srcset');
+        next.src = preview;
+        display();
+      } else text('#current','Could not load '+title);
+    });
+  }
+
+  viewer.onclose = () => {
+    resetInput();
+    cleanLayers();
+    pending = artwork = original = null;
+    large.removeAttribute('srcset');
+    large.removeAttribute('src');
+    viewer.classList.remove('quiet');
+  };
+
+  // A slow 5K request must never replace an artwork selected in the meantime.
+  function sharpen() {
+    if (original || scale <= initial*1.01 || !artwork.original) return;
+    const target = large, full = new Image();
+    original = full;
+    full.src = artwork.original;
+    full.decode().then(()=>{
+      if (target !== large || original !== full) return;
+      target.src = full.src;
+      target.removeAttribute('srcset');
+    },()=>{ if (original === full) original = null; });
+  }
+
+  function zoomTo(value, cx=frameWidth/2, cy=frameHeight/2, animate=false) {
+    const next = clamp(value,fit,maximum);
+    const before = large.style.transform;
+    x = cx - (cx-x)*next/scale;
+    y = cy - (cy-y)*next/scale;
+    scale = next;
+    paint();
+    sharpen();
+    if (animate && !reduced.matches) {
+      large.animate([{transform:before},{transform:large.style.transform}],{duration:210,easing:'ease-out'});
+    }
+  }
+  function toggleZoom(point) {
+    if (scale > fit*1.01) zoomTo(fit,0,0,true);
+    else {
+      const cx = point ? clamp(point.x,x,frameWidth-x) : frameWidth/2;
+      const cy = point ? clamp(point.y,y,frameHeight-y) : frameHeight/2;
+      zoomTo(initial > fit ? initial : fit*2.25,cx,cy,true);
+    }
+  }
+  function zoomAction(action) {
+    stopMotion();
+    if (action === 'fit') {
+      if (scale <= fit*1.01 && initial > fit) layout();
+      else zoomTo(fit,0,0,true);
+    } else zoomTo(scale*(action === 'in' ? 1.5 : 1/1.5),undefined,undefined,true);
+  }
+  for (const button of viewer.querySelectorAll('[data-zoom]')) {
+    button.onclick = () => zoomAction(button.dataset.zoom);
+  }
+  pan.oninput = () => {
+    stopMotion();
+    x = (frameWidth - artwork.width*scale)*pan.valueAsNumber/1000;
+    paint();
+  };
+  canvas.addEventListener('wheel',e=>{
+    if (!artwork) return;
+    e.preventDefault();
+    stopMotion();
+    const delta = e.deltaY*(e.deltaMode ? 16 : 1);
+    zoomTo(scale*Math.exp(-clamp(delta,-160,160)*.0025),e.clientX,e.clientY);
+  },{passive:false});
+
+  // Pinch about the midpoint of the fingers. Restart the drag when one lifts.
+  function gesture() {
+    const [a,b] = pointers.values();
+    if (!b) return {x:a.x,y:a.y,span:0};
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+  }
+  function beginDrag(tappable) {
+    const center = gesture();
+    drag = {center,x,y,scale,tappable,time:performance.now(),vx:0,vy:0};
+  }
+  function tap(point) {
+    const now = performance.now();
+    if (lastTap && now-lastTap.time < 310 && Math.hypot(lastTap.x-point.x,lastTap.y-point.y) < 32) {
+      clearTimeout(tapTimer);
+      lastTap = null;
+      toggleZoom(point);
+      return;
+    }
+    lastTap = {...point,time:now};
+    tapTimer = setTimeout(()=>{
+      lastTap = null;
+      viewer.classList.toggle('quiet');
+    },310);
+  }
+  canvas.onpointerdown = e => {
+    if (!artwork || e.button !== 0 || pointers.size >= 2) return;
+    stopMotion();
+    clearTimeout(tapTimer);
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if (pointers.size === 2) lastTap = null;
+    beginDrag(pointers.size === 1);
+  };
+  canvas.onpointermove = e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const point = gesture();
+    const start = drag.center;
+    if (drag.tappable && Math.hypot(point.x-start.x,point.y-start.y) < 5) return;
+    drag.tappable = false;
+    lastTap = null;
+    const oldX = x, oldY = y;
+    if (point.span) scale = clamp(drag.scale*point.span/start.span,fit,maximum);
+    x = point.x - (start.x-drag.x)*scale/drag.scale;
+    y = point.y - (start.y-drag.y)*scale/drag.scale;
+    paint();
+    const now = performance.now(), elapsed = Math.max(6,now-drag.time);
+    drag.vx = (x-oldX)/elapsed;
+    drag.vy = (y-oldY)/elapsed;
+    drag.time = now;
+  };
+  function coast({vx,vy,time}) {
+    if (reduced.matches || performance.now()-time > 65) return;
+    let previous = performance.now();
+    function tick(now) {
+      const dt = clamp(now-previous,0,32);
+      previous = now;
+      vx *= Math.exp(-dt/150);
+      vy *= Math.exp(-dt/150);
+      if (Math.hypot(vx,vy)<.03) return;
+      x += clamp(vx,-3,3)*dt;
+      y += clamp(vy,-3,3)*dt;
+      paint();
+      motion = requestAnimationFrame(tick);
+    }
+    motion = requestAnimationFrame(tick);
+  }
+  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = e => {
+    if (!pointers.delete(e.pointerId)) return;
+    if (pointers.size) return beginDrag(false);
+    if (e.type !== 'pointerup') return;
+    if (drag.tappable) tap(drag.center);
+    else {
+      sharpen();
+      if (e.pointerType !== 'mouse') coast(drag);
+    }
+  };
+
+  viewer.addEventListener('keydown',e=>{
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    clearTimeout(tapTimer);
+    viewer.classList.remove('quiet');
+    stopMotion();
+    if (e.key === 'Tab' || e.key === 'Escape') return;
+    const actions = {'+':'in','=':'in','-':'out','0':'fit'};
+    if (actions[e.key]) zoomAction(actions[e.key]);
+    else if (e.target === canvas && ['Enter',' '].includes(e.key)) toggleZoom();
+    else if (e.target === pan) return;
+    else if (e.target === canvas && canvas.classList.contains('movable') && e.key.startsWith('Arrow')) {
+      x += ({ArrowLeft:70,ArrowRight:-70}[e.key] || 0);
+      y += ({ArrowUp:70,ArrowDown:-70}[e.key] || 0);
+      paint();
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      viewer.querySelector('[data-step="'+(e.key === 'ArrowLeft' ? -1 : 1)+'"]').click();
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  return showExpanded;
+})();
 
 if ($('.works-grid')) {
   const prints = [];
   let active = 0;
   function browse(step) {
     active = (active+step+prints.length)%prints.length;
-    const {variant,title} = prints[active];
-    showExpanded(variant,title+'  /  '+variant.label);
+    const {variant,title,image} = prints[active];
+    showExpanded(variant,title+'  /  '+variant.label,variant.focus,image.currentSrc || variant.src);
   }
   for (const button of root.querySelectorAll('#viewer [data-step]')) {
     button.onclick = () => browse(Number(button.dataset.step));
   }
-  $('#viewer').addEventListener('keydown',e=>{
-    if ($('#canvas.zoom') || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === 'ArrowLeft') browse(-1);
-    if (e.key === 'ArrowRight') browse(1);
-  });
   // Keep each choice with this history entry so Back restores the grid.
   const choices = { ...history.state?.renditions };
   const legacy = location.hash.slice(1);
@@ -228,7 +469,7 @@ if ($('.works-grid')) {
     const key = link.pathname;
     const title = link.querySelector('.title').textContent;
     function select(variant) {
-      prints[slot] = {variant,title};
+      prints[slot] = {variant,title,image};
       image.srcset = variant.set;
       image.src = variant.src;
       image.alt = variant.alt;
@@ -248,7 +489,6 @@ if ($('.works-grid')) {
     link.parentElement.querySelector('.expand').onclick = () => {
       active = slot;
       browse(0);
-      $('#viewer').showModal();
     };
   }
   return;
@@ -267,7 +507,7 @@ function sizeGuide() {
   $('#paper').style.width = (width * 3.25) + '%';
 }
 function expanded() {
-  showExpanded(edition.image,entries[index].title+'  /  '+edition.label);
+  showExpanded(edition.image,entries[index].title+'  /  '+edition.label,entries[index].focus,$('#scene').currentSrc);
 }
 function showRenditions(work) {
   const strip = $('.renditions');
@@ -407,7 +647,7 @@ for (const button of root.querySelectorAll('[data-step]')) {
 }
 $('#width').onchange = sizeGuide;
 document.addEventListener('keydown', e => {
-  if (editing(e) || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]:not(#viewer)') || $('#canvas.zoom') && $('#viewer').open) return;
+  if (editing(e) || e.metaKey || e.ctrlKey || e.altKey || $('dialog[open]')) return;
   if (e.key === 'ArrowLeft') visit(index - 1);
   if (e.key === 'ArrowRight') visit(index + 1);
 });

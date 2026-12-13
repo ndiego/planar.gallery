@@ -94,8 +94,9 @@ body:has(.planar dialog[open]){overflow:hidden}
 .planar .save:hover{background:#44463d;color:white}
 #viewer{width:100%;height:100%;max-height:100%;padding:0;border-radius:0;overflow:hidden}
 #canvas{position:absolute;inset:0 0 62px;overflow:auto;display:grid;place-items:center;grid-template-columns:100%}
-#large{width:min(100%,calc((100svh - 62px) * 16 / 9));cursor:zoom-in}
-#canvas.zoom #large{width:5120px;max-width:none;place-self:start;cursor:zoom-out}
+#large{width:min(100%,calc((100svh - 62px) * var(--image-ratio)));aspect-ratio:var(--image-ratio);cursor:zoom-in}
+#large:focus-visible{outline-offset:-4px}
+#canvas.zoom #large{width:var(--native-width);max-width:none;place-self:start;cursor:zoom-out}
 .planar .viewbar{position:absolute;bottom:0;width:100%;height:62px;justify-content:center;gap:26px;font-size:13px}
 .planar .collection-bar{margin-top:clamp(22px,3.5vh,54px);margin-bottom:26px;align-items:end;gap:16px}
 .planar .collection-bar h1{font-size:22px;letter-spacing:-.035em}

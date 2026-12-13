@@ -102,6 +102,13 @@ for (const post of records) {
   assert(page.includes('<dd id="print-code">'+code+'</dd>'));
   assert.deepEqual([...page.matchAll(/<dt>([^<]+)<\/dt>/g)].slice(0,4).map(match=>match[1]),['Collection','Print','Plane','AI model']);
   const works = JSON.parse(page.match(/data-works="([^"]+)"/)[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
+  for (const other of works.filter(w=>w.url!==post.link)) {
+    assert.equal(other.schema.url,other.url);
+    assert.equal(other.schema.name,other.title);
+    assert.equal(other.schema.isBasedOn.creator.name,other.artist);
+    assert.deepEqual(other.schema.image.map(image=>image.contentUrl),other.renditions.map(r=>r.image.original));
+  }
+  assert(page.includes('aria-label="Toggle zoom" aria-pressed="false"'));
   const work = works.find(w=>w.url===post.link);
   assert.deepEqual(work.renditions.map(r=>r.print_label),[number+'A',number+'B']);
   assert.equal(work.print_code,code);

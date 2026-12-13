@@ -169,7 +169,7 @@ if ($('.works-grid')) {
       image.srcset = variant.set;
       image.src = variant.src;
       image.alt = variant.alt;
-      link.querySelector('.count').textContent = variant.print_label;
+      link.querySelector('.count').textContent = variant.print_code;
       link.hash = variant === variants[0] ? '' : variant.slug;
       buttons.forEach((button,i) => button.setAttribute('aria-pressed',String(variants[i] === variant)));
     }

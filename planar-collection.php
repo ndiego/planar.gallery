@@ -2,13 +2,15 @@
 /**
  * Plugin Name: Planar Collection
  * Description: Artwork records and a server-rendered gallery block.
- * Version: 0.10.0
+ * Version: 0.11.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  */
 namespace PlanarGallery;
 
 defined( 'ABSPATH' ) || exit;
+
+require_once __DIR__ . '/discovery.php';
 
 const TYPE = 'planar_artwork';
 const COLLECTION = 'planar_collection';

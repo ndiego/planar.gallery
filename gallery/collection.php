@@ -10,7 +10,7 @@ $plane = count( $planes ) === 1 ? reset( $planes ) : '';
     </div>
 </div>
 <section class="works-grid" aria-label="All artworks">
-    <?php foreach ( $works as $item ) :
+    <?php foreach ( $works as $work_id => $item ) :
         $image = $item['renditions'][0]['image'];
         $sizes = $image['sizes'];
         $renditions = [];
@@ -20,7 +20,7 @@ $plane = count( $planes ) === 1 ? reset( $planes ) : '';
                 $set[] = $src . ' ' . $width . 'w';
             }
             $renditions[] = [
-                'print_label' => $r['print_label'],
+                'print_code' => $r['print_code'],
                 'slug' => $r['slug'], 'src' => $r['image']['sizes'][960] ?? end( $r['image']['sizes'] ), 'set' => implode( ', ', $set ), 'alt' => $r['image']['alt'],
                 'label' => $r['label'], 'original' => $r['image']['original'], 'preview' => end( $r['image']['sizes'] ),
             ];
@@ -29,11 +29,11 @@ $plane = count( $planes ) === 1 ? reset( $planes ) : '';
         <article class="work-item">
         <a class="work-link" href="<?php echo esc_url( $item['url'] ); ?>" data-images="<?php echo esc_attr( wp_json_encode( $renditions ) ); ?>">
             <span class="frame">
-                <img width="1600" height="900" src="<?php echo esc_url( $sizes[960] ?? end( $sizes ) ); ?>" srcset="<?php echo esc_attr( $renditions[0]['set'] ); ?>" sizes="(max-width: 680px) 92vw, 45vw" loading="lazy" alt="<?php echo esc_attr( $image['alt'] ); ?>">
+                <img width="1600" height="900" src="<?php echo esc_url( $sizes[960] ?? end( $sizes ) ); ?>" srcset="<?php echo esc_attr( $renditions[0]['set'] ); ?>" sizes="(max-width: 680px) 92vw, 45vw" loading="<?php echo $work_id === array_key_first( $works ) ? 'eager' : 'lazy'; ?>" alt="<?php echo esc_attr( $image['alt'] ); ?>">
             </span>
             <span class="legend">
                 <span class="title"><?php echo esc_html( $item['title'] ); ?></span>
-                <span class="count"><?php echo esc_html( $renditions[0]['print_label'] ); ?></span>
+                <span class="count"><?php echo esc_html( $renditions[0]['print_code'] ); ?></span>
             </span>
         </a>
         <button type="button" class="expand" aria-label="Expand <?php echo esc_attr( $item['title'] ); ?>"><svg aria-hidden="true"><use href="#expand"/></svg></button>

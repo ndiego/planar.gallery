@@ -23,6 +23,7 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
     </p>
 </dialog>
 <main>
+<?php \PlanarGallery\gallery_schema( $works, $work, $featured, $archive ); ?>
 <?php if ( $featured ) : ?>
     <?php include __DIR__ . '/featured.php'; ?>
 <?php elseif ( $directory ) : ?>
@@ -32,10 +33,10 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
 <?php else : $first = $work['renditions'][0]; ?>
 <div class="exhibit">
 <div class="stage">
-    <button class="art" data-open="viewer" aria-label="Expand artwork">
+    <button class="art" data-open="viewer" aria-label="Expand <?php echo esc_attr( $work['title'] . '. ' . $picture['alt'] ); ?>">
         <img id="scene" src="<?php echo esc_url( $picture['sizes'][1600] ?? end( $picture['sizes'] ) ); ?>"
           sizes="93vw" srcset="<?php echo esc_attr( implode( ', ', $srcset ) ); ?>"
-          alt="<?php echo esc_attr( $picture['alt'] ); ?>" width="5120" height="2880" fetchpriority="high">
+          alt="<?php echo esc_attr( $picture['alt'] ); ?>" width="<?php echo (int) $picture['width']; ?>" height="<?php echo (int) $picture['height']; ?>" fetchpriority="high">
         <span class="expand" aria-hidden="true"><svg><use href="#expand"/></svg></span>
     </button>
     <nav class="sequence" aria-label="Browse artworks">
@@ -75,7 +76,9 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
 </div>
 </div>
 <noscript>
-    <p><a href="<?php echo esc_url( $picture['original'] ); ?>" download>Download original</a></p>
+    <?php foreach ( $work['renditions'] as $rendition ) : ?>
+        <p><a href="<?php echo esc_url( $rendition['image']['original'] ); ?>" download>Download <?php echo esc_html( $rendition['label'] . ' ' . $rendition['print_code'] ); ?></a></p>
+    <?php endforeach; ?>
     <?php foreach ( $works as $item ) : ?>
         <a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
     <?php endforeach; ?>
@@ -91,9 +94,9 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
             <h3 id="credit"><?php echo esc_html( $work['card_name'] . ' by ' . $work['artist'] ); ?></h3>
             <p id="essay"><?php echo esc_html( $work['inspiration'] ); ?></p>
             <dl>
-                <div><dt>Printing</dt><dd id="printing"></dd></div>
-                <div><dt>Plane</dt><dd id="plane"></dd></div>
-                <div><dt>Card type</dt><dd id="type"></dd></div>
+                <div><dt>Printing</dt><dd id="printing"><?php echo esc_html( $work['series'] . ' #' . $work['number'] . ' (' . $work['year'] . ')' ); ?></dd></div>
+                <div><dt>Plane</dt><dd id="plane"><?php echo esc_html( $work['plane'] ); ?></dd></div>
+                <div><dt>Card type</dt><dd id="type"><?php echo esc_html( $work['type'] ); ?></dd></div>
             </dl>
             <a class="out" id="spell" href="<?php echo esc_url( $work['link'] ); ?>" target="_blank" rel="noopener">View on Spellbinder <svg><use href="#external"/></svg></a>
         </div>

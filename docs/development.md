@@ -108,8 +108,27 @@ The collection grid shows the selected rendition number, such as 01A. The print 
 
 4. Check the source credit, new record, download resolution and both editions in Studio. The gallery queries published, non-password-protected works. A published record on this local site stays local.
 
-## Hosting
+## Hosting and releases
 
-Connect the destination site once and enable the required [MCP tools](https://wordpress.com/support/mcp/mcp-capabilities/). Verify media upload and editing an artwork draft with its custom fields on that host before using it routinely. WP-CLI is a fallback for batch imports and large originals. Code can ship independently through [GitHub deployments](https://developer.wordpress.com/docs/get-started/create-site/). Migrate content and media together or remap attachment IDs when moving between sites. Verify the original PNG downloads after WordPress.com image processing. The repository has no deployment workflow.
+WordPress.com serves the site directly. Changes to main do not go live on their own. Two manual GitHub deployments each receive only the files that belong in their destination.
 
-The initial local library has 188,182,296 bytes across 65 files. It includes 10 full-resolution editions, 50 responsive images and 5 card scans. Hosting storage may differ if the destination generates additional sizes. Keep working files and rejected variants outside the library. The original card destinations on Spellbinder still need a live check before public launch.
+| Source directory | Release branch | WordPress.com target |
+| --- | --- | --- |
+| plugin/planar-collection | release/planar-collection | /wp-content/plugins/planar-collection |
+| theme/planar-gallery | release/planar-gallery | /wp-content/themes/planar-gallery |
+
+Run the local checks first. From the tested commit on main, update the relevant release branch with Git, then start the matching manual deployment through WordPress.com MCP. Check the run status and deployed SHA. Deploy the plugin before the theme when both change.
+
+```sh
+git subtree split --prefix=plugin/planar-collection -b release/planar-collection
+git subtree split --prefix=theme/planar-gallery -b release/planar-gallery
+git push origin release/planar-collection release/planar-gallery
+```
+
+The database and uploads stay separate from these branches. Preserve rendition letters and remap attachment IDs on import. The first collection uses 188,182,296 bytes across 65 files, including ten original PNGs, fifty WebP previews and five card scans. All five Spellbinder destinations were checked against the artist and collector number.
+
+## Machine-readable artwork
+
+A server-rendered JSON-LD ItemList links to the prints on the gallery and collection pages. Each print has a VisualArtwork record with its collection, plane, inspiration and an ImageObject per rendition. Use each image’s identifier, contentUrl, dimensions and caption for downloads. The creator credited on isBasedOn illustrated the reference card. The new landscape is AI-generated. Each individual print also supplies download links without JavaScript.
+
+The standard WordPress REST routes are /wp-json/wp/v2/artworks, /wp-json/wp/v2/collections and /wp-json/wp/v2/planes. During pre-launch review, signed-out requests can receive a placeholder or require authentication. Keep site visibility separate from code deployments. At public launch, remove the temporary Planar Gallery Review plugin and verify indexing, feeds, sitemaps, social cards and access to the public REST routes.

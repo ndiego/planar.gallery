@@ -149,8 +149,7 @@ body:has(.planar dialog[open]){overflow:hidden}
 .work-item .expand:is(:hover,:focus-visible){opacity:1}
 @media (hover:none),(pointer:coarse){.planar .expand{opacity:1;bottom:12px;right:12px;width:36px;height:36px}}
 @media(prefers-reduced-motion:no-preference){.planar .expand{transition:opacity .18s,background-color .18s}}
-.single-view>main,.featured-view>main{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;padding-block:16px}
-.featured-view>main{padding-bottom:calc(var(--header) / 2 - 6px)}
+.single-view>main,.featured-view>main{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;padding-block:16px calc(var(--header) / 2 - 6px)}
 .featured{margin-block:0}
 .pan-window.matted{background:#eeeee9}
 .pan-window:not(.matted) #scene{aspect-ratio:revert}
@@ -208,7 +207,6 @@ body:has(.planar dialog[open]){overflow:hidden}
 .rendition-caption span{flex:none;color:var(--muted);font-size:11px;font-weight:440;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 
 @media(max-width:940px){
- .single-view>main{padding-bottom:18px}
  .single-view .art .expand{bottom:12px;right:12px;width:36px;height:36px}
  .planar{--page:92vw}
  .planar .links{gap:22px}

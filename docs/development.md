@@ -104,7 +104,7 @@ Example rendition list with illustrative attachment IDs
 
 Keep slugs unique per artwork and stable for links. The plugin reserves letters by rendition slug in the private _pg_rendition_letters field. Reordering the array preserves the letters. Retain the map when migrating content.
 
-The collection grid shows the selected rendition number, such as Print 01A. The print details show the base number, such as 01, below Collection. Each rendition shows its number beside its name, such as Landscape 01A and Paladin 01B. A print with one rendition has no letter or selector. The display assumes AI-generated renditions. No prompts are published.
+The collection grid shows the selected rendition number, such as 01A. The print details show the base number, such as 01, below Collection. Each rendition shows its number beside its name, such as Landscape 01A and Paladin 01B. A print with one rendition has no letter or selector. The display assumes AI-generated renditions. No prompts are published.
 
 4. Check the source credit, new record, download resolution and both editions in Studio. The gallery queries published, non-password-protected works. A published record on this local site stays local.
 

@@ -71,6 +71,10 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
             <dt>AI model</dt>
             <dd id="print-model" aria-live="polite"><?php echo esc_html( $first['model'] ?: 'Unspecified' ); ?></dd>
         </div>
+        <div>
+            <dt>Published</dt>
+            <dd><time id="print-published" datetime="<?php echo esc_attr( $work['published_iso'] ); ?>"><?php echo esc_html( $work['published'] ); ?></time></dd>
+        </div>
     </dl>
     <div class="choices">
         <small>Renditions</small>

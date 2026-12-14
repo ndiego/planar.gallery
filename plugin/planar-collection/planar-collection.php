@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Planar Collection
  * Description: Artwork records and a server-rendered gallery block.
- * Version: 0.14.1
+ * Version: 0.14.2
  * Requires at least: 6.6
  * Requires PHP: 8.1
  */
@@ -324,9 +324,11 @@ function render_gallery( $attributes ) {
         $works = array_filter( $works, static fn ( $item ) => $item['collection_url'] === $current );
     }
     $initial = array_search( $id, array_keys( $works ), true );
-    // Keep the same structured data after Previous, Next or browser Back.
+    // Keep print dates and structured data in sync on Previous, Next or browser Back.
     if ( ! $featured && ! $directory && ! $collection ) {
         foreach ( $works as $key => $entry ) {
+            $works[ $key ]['published'] = get_the_date( '', $key );
+            $works[ $key ]['published_iso'] = get_the_date( 'Y-m-d', $key );
             if ( $key !== $id ) {
                 $works[ $key ]['schema'] = artwork_schema( $entry );
             }

@@ -109,7 +109,7 @@ for (const post of records) {
   assert(page.includes('class="title">'+post.title.rendered+'</h1>'),post.link);
   assert(!page.includes('id="position"'));
   assert(page.includes('<dd id="print-code">'+code+'</dd>'));
-  assert.deepEqual([...page.matchAll(/<dt>([^<]+)<\/dt>/g)].slice(0,5).map(match=>match[1]),['Collection','Print','Plane','Inspiration','AI model']);
+  assert.deepEqual([...page.matchAll(/<dt>([^<]+)<\/dt>/g)].slice(0,6).map(match=>match[1]),['Collection','Print','Plane','Inspiration','AI model','Published']);
   const works = JSON.parse(page.match(/data-works="([^"]+)"/)[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
   for (const other of works.filter(w=>w.url!==post.link)) {
     assert.equal(other.schema.url,other.url);
@@ -122,6 +122,9 @@ for (const post of records) {
     assert(html.includes('data-zoom="fit"') && html.includes('class="viewer-pan"'));
   }
   const work = works.find(w=>w.url===post.link);
+  assert.equal(work.published_iso,post.date.slice(0,10));
+  assert(work.published);
+  assert(page.includes('<time id="print-published" datetime="'+work.published_iso+'">'+work.published+'</time>'));
   assert.deepEqual(work.renditions.map(r=>r.print_label),[number+'A',number+'B']);
   assert.equal(work.focus,post.meta.pg_featured_focus);
   assert.equal(work.print_code,code);

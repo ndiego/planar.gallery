@@ -608,6 +608,9 @@ function render() {
   text('#scene-note',work.description);
   $('.world').parentElement.hidden = !work.plane;
   text('#print-model', edition.model || 'Unspecified');
+  const published = $('#print-published');
+  published.dateTime = work.published_iso;
+  published.textContent = work.published;
   showRenditions(work);
   const notes = $('#notes');
   notes.closest('div').hidden = !work.card && !work.inspiration;

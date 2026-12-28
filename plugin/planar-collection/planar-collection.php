@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Planar Collection
  * Description: Artwork records and a server-rendered gallery block.
- * Version: 0.14.2
+ * Version: 0.15.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  */
@@ -153,8 +153,15 @@ add_filter( 'pre_handle_404', function ( $handled, $query ) {
     return $handled;
 }, 10, 2 );
 
-function public_image( $id ) {
-    if ( ! $id || ! wp_attachment_is_image( $id ) || ! in_array( get_post_status( $id ), [ 'publish', 'inherit' ], true ) ) {
+function gallery_image( $id, $draft_id = 0 ) {
+    if ( ! $id || ! wp_attachment_is_image( $id ) ) {
+        return null;
+    }
+    // An attached image can inherit the status of its parent draft.
+    $status = get_post_status( $id );
+    if ( ! in_array( $status, [ 'publish', 'inherit' ], true )
+        && ! ( $draft_id && 'draft' === $status && $draft_id === wp_get_post_parent_id( $id )
+            && 'inherit' === get_post_field( 'post_status', $id ) ) ) {
         return null;
     }
     $meta = wp_get_attachment_metadata( $id );
@@ -207,9 +214,25 @@ function save_rendition_letters( $meta_id, $post_id, $key, $value ) {
 add_action( 'added_post_meta', __NAMESPACE__ . '\save_rendition_letters', 10, 4 );
 add_action( 'updated_post_meta', __NAMESPACE__ . '\save_rendition_letters', 10, 4 );
 
-function catalog( $term_id = 0, $featured = false ) {
+// Only front-end gallery screens can opt into drafts. Discovery, feeds,
+// featured prints and programmatic callers retain the published catalog.
+function admin_preview() {
+    return ! is_admin() && ! wp_is_serving_rest_request() && ! is_feed() && ! is_embed()
+        && ( is_tax( COLLECTION ) || is_singular( TYPE ) || is_page( 'collections' ) )
+        && current_user_can( 'manage_options' );
+}
+
+add_action( 'template_redirect', static function () {
+    if ( admin_preview() ) {
+        nocache_headers();
+        add_filter( 'wp_robots', 'wp_robots_no_robots' );
+    }
+}, 0 );
+
+function catalog( $term_id = 0, $featured = false, $preview = false ) {
+    $preview = $preview && ! $featured && admin_preview();
     $args = [
-        'post_type' => TYPE, 'post_status' => 'publish', 'has_password' => false,
+        'post_type' => TYPE, 'post_status' => $preview ? [ 'publish', 'draft' ] : 'publish', 'has_password' => false,
         'posts_per_page' => -1, 'orderby' => [ 'menu_order' => 'ASC', 'ID' => 'ASC' ],
     ];
     if ( $term_id ) {
@@ -224,10 +247,15 @@ function catalog( $term_id = 0, $featured = false ) {
     }
     $works = [];
     foreach ( get_posts( $args ) as $post ) {
+        $draft = 'draft' === $post->post_status;
+        if ( $draft && ( ! $preview || ! current_user_can( 'edit_post', $post->ID ) ) ) {
+            continue;
+        }
         $term = artwork_collection( $post );
         if ( ! $term || ( $term_id && $term->term_id !== $term_id ) ) {
             continue;
         }
+        $draft_id = $draft ? $post->ID : 0;
         $planes = get_the_terms( $post, PLANE );
         $entry = [
             'collection' => $term->name, 'collection_url' => get_term_link( $term ),
@@ -235,9 +263,13 @@ function catalog( $term_id = 0, $featured = false ) {
             'url' => get_permalink( $post ), 'title' => $post->post_title,
             'description' => wp_strip_all_tags( $post->post_excerpt ),
         ];
+        if ( $draft ) {
+            $entry['draft'] = true;
+            $entry['url'] = get_preview_post_link( $post );
+        }
         foreach ( FIELDS as $name => $type ) {
             $value = get_post_meta( $post->ID, 'pg_' . $name, true );
-            $entry[ $name ] = 'card' === $name ? public_image( (int) $value ) : $value;
+            $entry[ $name ] = 'card' === $name ? gallery_image( (int) $value, $draft_id ) : $value;
         }
         $entry['credit'] = implode( ' by ', array_filter( [ $entry['card_name'], $entry['artist'] ] ) );
         $renditions = get_post_meta( $post->ID, 'pg_renditions', true );
@@ -258,7 +290,7 @@ function catalog( $term_id = 0, $featured = false ) {
                 continue;
             }
             $slug = sanitize_key( $variant['slug'] );
-            $image = public_image( absint( $variant['media'] ) );
+            $image = gallery_image( absint( $variant['media'] ), $draft_id );
             if ( ! $slug || ! $image || in_array( $slug, array_column( $entry['renditions'], 'slug' ), true ) ) {
                 continue;
             }
@@ -311,7 +343,7 @@ function render_gallery( $attributes ) {
     $directory = 'collections' === ( $attributes['view'] ?? 'viewer' );
     $collection = is_tax( COLLECTION );
     $term = $collection ? get_queried_object() : ( is_singular( TYPE ) ? artwork_collection( get_queried_object_id() ) : null );
-    $works = $featured ? featured_works() : catalog( $term ? $term->term_id : 0 );
+    $works = $featured ? featured_works() : catalog( $term ? $term->term_id : 0, false, $directory || $term );
     if ( ! $works ) {
         return '<main><p>No artworks are on view.</p></main>';
     }
@@ -324,12 +356,13 @@ function render_gallery( $attributes ) {
         $works = array_filter( $works, static fn ( $item ) => $item['collection_url'] === $current );
     }
     $initial = array_search( $id, array_keys( $works ), true );
+    $has_drafts = (bool) array_column( $works, 'draft' );
     // Keep print dates and structured data in sync on Previous, Next or browser Back.
     if ( ! $featured && ! $directory && ! $collection ) {
         foreach ( $works as $key => $entry ) {
-            $works[ $key ]['published'] = get_the_date( '', $key );
-            $works[ $key ]['published_iso'] = get_the_date( 'Y-m-d', $key );
-            if ( $key !== $id ) {
+            $works[ $key ]['published'] = empty( $entry['draft'] ) ? get_the_date( '', $key ) : '';
+            $works[ $key ]['published_iso'] = empty( $entry['draft'] ) ? get_the_date( 'Y-m-d', $key ) : '';
+            if ( ! $has_drafts && $key !== $id ) {
                 $works[ $key ]['schema'] = artwork_schema( $entry );
             }
         }

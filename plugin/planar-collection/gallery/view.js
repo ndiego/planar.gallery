@@ -451,6 +451,13 @@ const showExpanded = (() => {
   return showExpanded;
 })();
 
+// Draft permalinks share a path and identify the print with ?p=ID.
+// Keep tracking parameters and edition fragments out of the identity.
+function printKey(url) {
+  const id = url.searchParams.get('p');
+  return id ? url.pathname+'?p='+id : url.pathname;
+}
+
 if ($('.works-grid')) {
   const prints = [];
   let active = 0;
@@ -471,7 +478,7 @@ if ($('.works-grid')) {
     const group = link.parentElement.querySelector('.previews');
     const buttons = group ? Array.from(group.querySelectorAll('button')) : [];
     const slot = prints.length;
-    const key = link.pathname;
+    const key = printKey(new URL(link.href));
     const title = link.querySelector('.title').textContent;
     function select(variant) {
       prints[slot] = {variant,title,image};
@@ -581,7 +588,8 @@ function syncMetadata(work) {
 }
 function render() {
   const previousIndex = index;
-  const pos = entries.findIndex(w => new URL(w.url).pathname === location.pathname);
+  const key = printKey(new URL(location.href));
+  const pos = entries.findIndex(w => printKey(new URL(w.url)) === key);
   index = pos === -1 ? Number(root.dataset.initial) : pos;
   const work = entries[index];
   if (previousIndex !== undefined && previousIndex !== index) syncMetadata(work);
@@ -609,6 +617,9 @@ function render() {
   $('.world').parentElement.hidden = !work.plane;
   text('#print-model', edition.model || 'Unspecified');
   const published = $('#print-published');
+  const draft = $('#draft-status');
+  if (draft) draft.hidden = !work.draft;
+  published.closest('div').hidden = !!work.draft;
   published.dateTime = work.published_iso;
   published.textContent = work.published;
   showRenditions(work);

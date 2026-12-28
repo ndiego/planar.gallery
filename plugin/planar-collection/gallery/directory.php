@@ -9,6 +9,7 @@ foreach ( $works as $item ) {
     <?php foreach ( $groups as $url => $items ) :
         $planes = array_unique( array_filter( array_column( $items, 'plane' ) ) );
         $total = count( $items );
+        $drafts = count( array_column( $items, 'draft' ) );
         ?>
         <a class="series" href="<?php echo esc_url( $url ); ?>">
             <span class="samples">
@@ -21,6 +22,9 @@ foreach ( $works as $item ) {
             <span class="legend">
                 <span class="title"><?php echo esc_html( $items[0]['collection'] ); ?></span>
                 <svg aria-hidden="true"><use href="#next"/></svg>
+                <?php if ( $drafts ) : ?>
+                    <span class="source"><span class="draft-label">Draft preview · <?php echo (int) $drafts; ?> unpublished</span></span>
+                <?php endif; ?>
                 <span class="source"><?php echo esc_html( implode( ' · ', array_filter( [ implode( ', ', $planes ), $total . ( 1 === $total ? ' AI-generated print' : ' AI-generated prints' ) ] ) ) ); ?></span>
             </span>
         </a>

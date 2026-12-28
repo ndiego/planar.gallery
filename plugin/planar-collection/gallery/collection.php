@@ -33,7 +33,10 @@ $plane = count( $planes ) === 1 ? reset( $planes ) : '';
             </span>
             <span class="legend">
                 <span class="title"><?php echo esc_html( $item['title'] ); ?></span>
-                <span class="count"><?php echo esc_html( $renditions[0]['print_code'] ); ?></span>
+                <span>
+                    <?php if ( ! empty( $item['draft'] ) ) : ?><span class="draft-label">Draft preview</span><?php endif; ?>
+                    <span class="count"><?php echo esc_html( $renditions[0]['print_code'] ); ?></span>
+                </span>
             </span>
         </a>
         <button type="button" class="expand" aria-haspopup="dialog" aria-label="Expand <?php echo esc_attr( $item['title'] ); ?>"><svg aria-hidden="true"><use href="#expand"/></svg></button>

@@ -28,6 +28,14 @@ The Inspiration row in the print details credits the source card and illustrator
 
 Each print in a collection has its own named rendition controls when more than one version is available. These change only that print, including the expanded view and the link to its individual page. Browser Back restores the grid choices. The viewer remembers the selected rendition as you browse and falls back to the first one if needed. The close button stays above the zoomed image. Escape also closes dialogs.
 
+## Previewing saved drafts
+
+Sign in as an administrator and open **Collections** or the collection’s normal URL. The directory shows the number of unpublished prints. Select a print marked **Draft preview** to check its renditions, Inspiration card and downloads. WordPress’s Preview link also opens a saved draft. Save changes before reviewing them.
+
+Only users with `manage_options` and permission to edit the individual artwork can preview it in the gallery. The homepage, social tags, sitemap and artwork listing ability still use published works. The preview excludes password-protected, pending, private and scheduled prints. Uploaded media may be accessible by direct URL.
+
+To check a release, open a collection with at least two drafts in separate administrator and signed-out sessions. Verify each edition, reload the second draft, then use Previous, Next and browser Back. Drafts should have a status label instead of a publication date. Check the signed-out directory and grid again after the administrator visit. Confirm that draft titles and image URLs are absent from the HTML and that an unauthenticated draft link does not open the print.
+
 ## Adjusting portrait framing
 
 In WP Admin, open **Artworks**, edit a print and expand **Focal point** in the Artwork sidebar. Drag the marker or enter a percentage from the left, then save. The two live previews use the featured rendition and show the homepage and fullscreen crops on a 390 × 844 phone. Other phone dimensions change the visible area. The setting applies to every rendition of that artwork. It leaves the source files and the full composition on the print page unchanged.
@@ -114,7 +122,7 @@ Keep slugs unique per artwork and stable for links. The plugin reserves letters 
 
 The collection grid shows the selected rendition number, such as 01A. The print details show the base number, such as 01, below Collection. Each rendition shows its number beside its name, such as Landscape 01A and Paladin 01B. A print with one rendition has no letter or selector. The display assumes AI-generated renditions. No prompts are published.
 
-4. Check the source credit, new record, download resolution and both editions in Studio. The gallery queries published, non-password-protected works. A published record on this local site stays local.
+4. Check the source credit, new record, download resolution and both editions in Studio. The public gallery queries published, non-password-protected works. A published record on this local site stays local.
 
 ## Hosting and releases
 

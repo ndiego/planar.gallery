@@ -24,7 +24,9 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
     </p>
 </dialog>
 <main>
-<?php \PlanarGallery\gallery_schema( $works, $work, $featured, $archive ); ?>
+<?php if ( ! $has_drafts ) {
+    \PlanarGallery\gallery_schema( $works, $work, $featured, $archive );
+} ?>
 <?php if ( $featured ) : ?>
     <?php include __DIR__ . '/featured.php'; ?>
 <?php elseif ( $directory ) : ?>
@@ -71,7 +73,13 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
             <dt>AI model</dt>
             <dd id="print-model" aria-live="polite"><?php echo esc_html( $first['model'] ?: 'Unspecified' ); ?></dd>
         </div>
-        <div>
+        <?php if ( $has_drafts ) : ?>
+            <div id="draft-status" <?php if ( empty( $work['draft'] ) ) echo 'hidden'; ?>>
+                <dt>Status</dt>
+                <dd><span class="draft-label">Draft preview</span></dd>
+            </div>
+        <?php endif; ?>
+        <div <?php if ( ! empty( $work['draft'] ) ) echo 'hidden'; ?>>
             <dt>Published</dt>
             <dd><time id="print-published" datetime="<?php echo esc_attr( $work['published_iso'] ); ?>"><?php echo esc_html( $work['published'] ); ?></time></dd>
         </div>

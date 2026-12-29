@@ -1,6 +1,10 @@
 <?php defined( 'ABSPATH' ) || exit;
 $groups = [];
-foreach ( $works as $item ) {
+foreach ( $works as $id => $item ) {
+    $focus = get_post_meta( $id, 'pg_directory_focus', true );
+    if ( is_numeric( $focus ) && $focus >= 0 ) {
+        $item['focus'] = (int) $focus;
+    }
     $groups[ $item['collection_url'] ][] = $item;
 }
 ?>
@@ -14,9 +18,21 @@ foreach ( $works as $item ) {
         <a class="series" href="<?php echo esc_url( $url ); ?>">
             <span class="samples">
                 <?php foreach ( array_slice( $items, 0, 5 ) as $item ) :
-                    $sizes = $item['renditions'][0]['image']['sizes'];
+                    $image = $item['renditions'][ \PlanarGallery\featured_rendition_index( $item ) ]['image'];
+                    $sizes = $image['sizes'];
+                    $srcset = [];
+                    foreach ( $sizes as $width => $src ) {
+                        $srcset[] = $src . ' ' . $width . 'w';
+                    }
                     ?>
-                    <img src="<?php echo esc_url( $sizes[960] ?? end( $sizes ) ); ?>" width="960" height="540" alt="">
+                    <span class="sample">
+                        <img src="<?php echo esc_url( $sizes[960] ?? end( $sizes ) ); ?>"
+                            srcset="<?php echo esc_attr( implode( ', ', $srcset ) ); ?>"
+                            sizes="(max-width: 720px) 80vw, min(70vw, 110svh, 1285px)"
+                            width="<?php echo (int) $image['width']; ?>" height="<?php echo (int) $image['height']; ?>"
+                            style="--focus:<?php echo (int) $item['focus']; ?>%"
+                            loading="<?php echo array_key_first( $groups ) === $url ? 'eager' : 'lazy'; ?>" alt="">
+                    </span>
                 <?php endforeach; ?>
             </span>
             <span class="legend">

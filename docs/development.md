@@ -38,7 +38,9 @@ To check a release, open a collection with at least two drafts in separate admin
 
 ## Adjusting portrait framing
 
-In WP Admin, open **Artworks**, edit a print and expand **Focal point** in the Artwork sidebar. Drag the marker or enter a percentage from the left, then save. The two live previews use the featured rendition and show the homepage and fullscreen crops on a 390 × 844 phone. Other phone dimensions change the visible area. The setting applies to every rendition of that artwork. It leaves the source files and the full composition on the print page unchanged.
+In WP Admin, open **Artworks**, edit a print and expand **Focal point** in the Artwork sidebar. Drag the marker or enter a percentage from the left, then save. The previews use the featured rendition and show the homepage, fullscreen viewer and five-panel Collections strip on a 390 × 844 phone. Other phone dimensions change the visible area.
+
+Collections shows up to five panels per set in gallery order. Each strip links to the collection and uses each print’s featured rendition, falling back to its first available rendition. The panels share the homepage focal points by default. Enable **Use a separate focus for Collections** to reframe a panel without moving the homepage or fullscreen crop. Turning it off restores the shared setting. The full paintings, downloads and individual collection grids stay unchanged.
 
 ## Collection and artwork URLs
 
@@ -104,6 +106,7 @@ The plugin exposes its fields through the WordPress REST API. Use the standard a
 | pg_featured_order | Positive integers include prints on the homepage in ascending order, with ties resolved by post ID. Zero or an unset field omits a print from the selection. |
 | pg_featured_rendition | Rendition slug to display on the homepage. Defaults to the first available rendition. |
 | pg_featured_focus | Horizontal center of the portrait view as an integer percentage of image width, measured from the left. Defaults to 50 and stops at the image edges. |
+| pg_directory_focus | Optional horizontal center for the Collections strip, from 0 to 100. The default of -1 follows pg_featured_focus. |
 | pg_series, pg_year | Set name and integer year |
 | pg_card_name, pg_number, pg_artist, pg_type, pg_mana | Card name, printing credit and details |
 | pg_link, pg_traveler | HTTPS card page and description of the traveler |

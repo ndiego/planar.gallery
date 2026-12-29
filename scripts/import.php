@@ -55,6 +55,7 @@ if ( is_wp_error( $term ) ) {
     WP_CLI::error( $term->get_error_message() );
 }
 $focal_points = [ 'plains' => 24, 'island' => 40, 'swamp' => 62, 'mountain' => 28, 'forest' => 29 ];
+$directory_points = [ 'plains' => 22, 'island' => 79, 'swamp' => 68, 'mountain' => 22, 'forest' => 35 ];
 foreach ( $data['entries'] as $order => $work ) {
     $slug = sanitize_title( $work['printTitle'] );
     $imported = get_posts( [
@@ -120,6 +121,7 @@ foreach ( $data['entries'] as $order => $work ) {
     add_post_meta( $post, 'pg_featured_order', $order + 1, true );
     add_post_meta( $post, 'pg_featured_rendition', $paladin ? 'paladin' : 'landscape', true );
     add_post_meta( $post, 'pg_featured_focus', $focal_points[ $work['id'] ] ?? 50, true );
+    add_post_meta( $post, 'pg_directory_focus', $directory_points[ $work['id'] ] ?? -1, true );
     add_post_meta( $post, 'pg_renditions', $images, true );
     add_post_meta( $post, 'pg_model', 'GPT 6.3 Astra High', true );
     add_post_meta( $post, 'pg_inspiration', $work['inspiration'], true );

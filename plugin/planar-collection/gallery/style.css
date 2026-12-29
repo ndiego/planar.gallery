@@ -179,6 +179,15 @@ body:has(.planar dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){.frame:hover img{transform:scale(1.025)}}
 
 .planar .art{position:relative}
+.art-frame{position:relative}
+.art-frame[data-state]{background:#efefe9}
+.art-frame[data-state] :is(#scene,.expand){visibility:hidden}
+.art-status{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--muted);font-size:13px;opacity:0}
+.art-frame[data-state] .art-status{opacity:1}
+.art-frame[data-state=failed] .art{cursor:pointer}
+@media(prefers-reduced-motion:no-preference){
+ .art-frame[data-state=loading] .art-status{transition:opacity .18s}
+}
 .planar .expand{position:absolute;right:16px;bottom:16px;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgb(250 250 248 / 60%);color:var(--ink);opacity:0;box-shadow:0 2px 8px #15161216}
 .planar .expand svg{width:18px;height:18px}
 .planar .work-item .expand{top:14px;bottom:auto;right:14px}

@@ -1,7 +1,7 @@
 (() => {
   const {createElement: h, useState} = wp.element;
   const {useDispatch, useSelect} = wp.data;
-  const {FocalPointPicker, Spinner} = wp.components;
+  const {FocalPointPicker, RangeControl, Spinner, ToggleControl} = wp.components;
   const {PluginDocumentSettingPanel} = wp.editor;
 
   function featuredMedia(meta) {
@@ -44,6 +44,8 @@
     const details = media?.media_details;
     const url = details?.sizes?.['pg-960']?.source_url || media?.source_url;
     const x = drag ?? (meta.pg_featured_focus ?? 50) / 100;
+    const separate = (meta.pg_directory_focus ?? -1) >= 0;
+    const directoryFocus = separate ? meta.pg_directory_focus / 100 : x;
     const aspect = details?.width / details?.height;
     const track = point => setDrag(point.x);
     let body;
@@ -66,9 +68,21 @@
         h('div', {className: 'planar-focus-previews'},
           // On a 390 × 844 phone the homepage uses 90vw and reserves 226px for controls.
           preview('Homepage', 351, 618, url, aspect, x),
-          preview('Fullscreen', 390, 844, url, aspect, x)
+          preview('Fullscreen', 390, 844, url, aspect, x),
+          preview('Collections', 69, 176, url, aspect, directoryFocus)
         ),
-        h('p', null, 'Drag left or right to frame all renditions. Previews show a 390 × 844 phone.')
+        h('p', null, 'Drag left or right to frame all renditions. Previews show a 390 × 844 phone.'),
+        h(ToggleControl, {
+          label: 'Use a separate focus for Collections',
+          checked: separate,
+          onChange: enabled => editPost({meta: {pg_directory_focus: enabled ? Math.round(x * 100) : -1}}),
+          __nextHasNoMarginBottom: true
+        }),
+        separate && h(RangeControl, {
+          label: 'Collections focus (%)', min: 0, max: 100, value: meta.pg_directory_focus,
+          onChange: value => editPost({meta: {pg_directory_focus: value}}),
+          __next40pxDefaultSize: true, __nextHasNoMarginBottom: true
+        })
       );
     }
     return h(PluginDocumentSettingPanel, {name: 'framing', title: 'Focal point'}, body);

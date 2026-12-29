@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Planar Collection
  * Description: Artwork records and a server-rendered gallery block.
- * Version: 0.15.0
+ * Version: 0.16.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  */
@@ -63,6 +63,14 @@ function register_collection() {
             return min( 100, max( 0, (int) $value ) );
         },
     ] );
+    // -1 follows the shared focal point. Zero is a valid left-edge crop.
+    register_post_meta( TYPE, 'pg_directory_focus', [
+        'type' => 'integer', 'single' => true, 'default' => -1, 'revisions_enabled' => true,
+        'show_in_rest' => [ 'schema' => [ 'minimum' => -1, 'maximum' => 100 ] ],
+        'sanitize_callback' => static function ( $value ) {
+            return min( 100, max( -1, (int) $value ) );
+        },
+    ] );
     register_post_meta( TYPE, 'pg_renditions', [
         'type' => 'array', 'single' => true, 'revisions_enabled' => true,
         'show_in_rest' => [ 'schema' => [
@@ -92,9 +100,9 @@ add_action( 'enqueue_block_editor_assets', static function () {
     }
     wp_enqueue_script(
         'planar-artwork-focus', plugins_url( 'artwork-focus.js', __FILE__ ),
-        [ 'wp-components', 'wp-core-data', 'wp-data', 'wp-editor', 'wp-element', 'wp-plugins' ], '0.14.0', true
+        [ 'wp-components', 'wp-core-data', 'wp-data', 'wp-editor', 'wp-element', 'wp-plugins' ], '0.16.0', true
     );
-    wp_enqueue_style( 'planar-artwork-focus', plugins_url( 'artwork-focus.css', __FILE__ ), [], '0.14.0' );
+    wp_enqueue_style( 'planar-artwork-focus', plugins_url( 'artwork-focus.css', __FILE__ ), [], '0.16.0' );
 } );
 
 register_activation_hook( __FILE__, function () {
@@ -314,6 +322,12 @@ function catalog( $term_id = 0, $featured = false, $preview = false ) {
     return $works;
 }
 
+// The homepage and collection directory share the editor's chosen edition.
+function featured_rendition_index( $item ) {
+    $index = array_search( $item['featured_rendition'], array_column( $item['renditions'], 'slug' ), true );
+    return false === $index ? 0 : $index;
+}
+
 function featured_works() {
     $works = catalog( 0, true );
     if ( ! $works ) {
@@ -322,8 +336,8 @@ function featured_works() {
     // Send just the chosen preview and links to the homepage.
     foreach ( $works as $id => $item ) {
         $variants = $item['renditions'];
-        $selected = array_search( $item['featured_rendition'], array_column( $variants, 'slug' ), true );
-        $variant = $variants[ $selected ?: 0 ];
+        $selected = featured_rendition_index( $item );
+        $variant = $variants[ $selected ];
         $works[ $id ] = [
             'title' => $item['title'],
             'focus' => $item['focus'],

@@ -2,12 +2,12 @@
 .planar-focus .focal-point-picker__controls > :last-child { display: none; }
 .planar-focus-previews {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   align-items: end;
   margin-block: 18px 12px;
 }
-.planar-focus-previews figure { margin: 0; }
+.planar-focus-previews figure { margin: 0; min-width: 0; }
 .planar-focus-previews img { display: block; width: 100%; background: #efeee9; }
-.planar-focus-previews figcaption { margin-top: 6px; font-size: 12px; text-align: center; }
-.planar-focus p { margin: 0; font-size: 12px; line-height: 1.5; }
+.planar-focus-previews figcaption { margin-top: 6px; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
+.planar-focus p { margin: 0 0 14px; font-size: 12px; line-height: 1.5; }

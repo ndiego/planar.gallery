@@ -146,21 +146,24 @@ body:has(.planar dialog[open]){overflow:hidden}
 .planar .previews button:focus-visible{outline-offset:2px}
 .planar .previews [aria-pressed=true]{font-weight:500;color:var(--ink);text-decoration:underline var(--underline);text-underline-offset:3px}
 .planar .previews button:hover{text-decoration:underline var(--underline);text-underline-offset:3px}
-.directory{display:grid;gap:48px;padding-bottom:max(72px,6vw)}
+.directory{display:grid;gap:clamp(32px,5vw,72px);padding-bottom:max(72px,6vw)}
 .planar .series{display:block;container-type:inline-size}
-.samples{display:flex;flex-wrap:wrap;gap:6px}
-.samples img{flex:1 1 0;min-width:0;aspect-ratio:16/9;object-fit:contain}
+.samples{
+ display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(2px,.6cqi,8px);
+ grid-template-rows:min(clamp(42cqi,30cqi + 72px,50cqi),62svh)
+}
+.sample{container-type:inline-size;overflow:hidden;background:#efeee9}
+/* Center the artwork's focus in the panel, stopping at either edge of the image. */
+.sample img{
+ width:auto;min-width:100%;max-width:none;height:100%;object-fit:cover;
+ transform:translateX(clamp(100cqi - 100%,50cqi - var(--focus),0px))
+}
 .series .legend svg{grid-row:1/3;grid-column:2;align-self:center;width:22px;height:22px}
 .series .legend .source{grid-column:1}
-/* Keep the rows full for collections with up to five previews. */
-@container (max-width:1200px){
- .samples img{flex-basis:30%}
- .samples:where(:has(img:nth-child(4))) img:nth-child(-n+2){flex-basis:45%}
-}
-@container (max-width:640px){
- .samples{gap:4px}
- .samples img{flex-basis:45%}
- .samples img:first-child:nth-last-child(odd){flex-basis:100%}
+@media(orientation:landscape) and (max-height:540px){
+ .planar.archive-view:has(.directory){--header:56px}
+ .planar main:has(.directory) .collection-bar{margin-block:8px 16px}
+ .samples{grid-template-rows:min(42cqi,max(136px,100svh - 176px))}
 }
 .works-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(32px,4vw,76px) clamp(20px,2.3vw,44px);padding-bottom:max(78px,6vw)}
 .planar .work-item{min-width:0;position:relative;grid-column:span 2;align-self:start}

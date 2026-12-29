@@ -36,7 +36,19 @@ for (const button of root.querySelectorAll('[data-open]')) {
   };
 }
 
-if ($('.directory')) return;
+if ($('.directory')) {
+  // Handle both a late CDN failure and one that preceded script execution.
+  for (const panel of root.querySelectorAll('.sample img[data-original]')) {
+    const retry = () => {
+      panel.removeEventListener('error',retry);
+      panel.removeAttribute('srcset');
+      panel.src = panel.dataset.original;
+    };
+    panel.addEventListener('error',retry);
+    if (panel.complete && !panel.naturalWidth) retry();
+  }
+  return;
+}
 
 function enableSwipe(art,step) {
   let start;

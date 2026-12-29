@@ -36,12 +36,15 @@ $view_class = $featured ? 'featured-view' : ( $archive ? 'archive-view' : 'singl
 <?php else : $first = $work['renditions'][0]; ?>
 <div class="exhibit">
 <div class="stage">
-    <button class="art" data-open="viewer" aria-haspopup="dialog" aria-label="Expand <?php echo esc_attr( $work['title'] . '. ' . $picture['alt'] ); ?>">
-        <img id="scene" src="<?php echo esc_url( $picture['sizes'][1600] ?? end( $picture['sizes'] ) ); ?>"
-          sizes="(max-width: 720px) 90vw, (max-width: 940px) 92vw, calc(min(91vw, 1720px) - clamp(286px, 22vw, 358px) - clamp(40px, 4.4vw, 92px))" srcset="<?php echo esc_attr( implode( ', ', $srcset ) ); ?>"
-          alt="<?php echo esc_attr( $picture['alt'] ); ?>" width="<?php echo (int) $picture['width']; ?>" height="<?php echo (int) $picture['height']; ?>" fetchpriority="high">
-        <span class="expand" aria-hidden="true"><svg><use href="#expand"/></svg></span>
-    </button>
+    <div class="art-frame">
+        <button class="art" data-open="viewer" aria-haspopup="dialog" aria-label="Expand <?php echo esc_attr( $work['title'] . '. ' . $picture['alt'] ); ?>">
+            <img id="scene" src="<?php echo esc_url( $picture['sizes'][1600] ?? end( $picture['sizes'] ) ); ?>"
+              sizes="(max-width: 720px) 90vw, (max-width: 940px) 92vw, calc(min(91vw, 1720px) - clamp(286px, 22vw, 358px) - clamp(40px, 4.4vw, 92px))" srcset="<?php echo esc_attr( implode( ', ', $srcset ) ); ?>"
+              alt="<?php echo esc_attr( $picture['alt'] ); ?>" width="<?php echo (int) $picture['width']; ?>" height="<?php echo (int) $picture['height']; ?>" fetchpriority="high">
+            <span class="expand" aria-hidden="true"><svg><use href="#expand"/></svg></span>
+        </button>
+        <span class="art-status" role="status"></span>
+    </div>
     <nav class="sequence" aria-label="Browse artworks">
         <button data-step="-1" aria-label="Previous artwork"><svg class="back"><use href="#next"/></svg><span>Previous</span></button>
         <button data-step="1" aria-label="Next artwork"><span>Next</span><svg><use href="#next"/></svg></button>

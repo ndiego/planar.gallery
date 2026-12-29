@@ -44,6 +44,7 @@ for (const [index,post] of ordered.entries()) {
   assert(featured[index].focus>=0 && featured[index].focus<=100);
   const media = await (await get('/wp-json/wp/v2/media/'+version.media)).json();
   assert.equal(featured[index].image.width,media.media_details.width);
+  assert.equal(featured[index].image.original,media.source_url);
   assert.equal(featured[index].image.height,media.media_details.height);
   assert.equal(featured[index].image.sizes[1600],media.media_details.sizes['pg-1600'].source_url);
 }
@@ -117,6 +118,7 @@ for (const post of records) {
   assert(page.includes('View on Spellbinder'));
   assert(page.includes('class="title">'+post.title.rendered+'</h1>'),post.link);
   assert(!page.includes('id="position"'));
+  assert(page.includes('class="art-status" role="status"'));
   assert(page.includes('<dd id="print-code">'+code+'</dd>'));
   assert.deepEqual([...page.matchAll(/<dt>([^<]+)<\/dt>/g)].slice(0,6).map(match=>match[1]),['Collection','Print','Plane','Inspiration','AI model','Published']);
   const works = JSON.parse(page.match(/data-works="([^"]+)"/)[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&'));

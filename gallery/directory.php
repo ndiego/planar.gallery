@@ -21,13 +21,6 @@ foreach ( $works as $id => $item ) {
                     $edition = $item['renditions'][ \PlanarGallery\featured_rendition_index( $item ) ];
                     $image = $edition['image'];
                     $sizes = $image['sizes'];
-                    // A pre-sized attachment avoids asking the CDN to resize a large master.
-                    if ( ! empty( $edition['panel'] ) ) {
-                        $panel = \PlanarGallery\gallery_image( $edition['panel'] );
-                        if ( $panel ) {
-                            $sizes = [ $panel['width'] => $panel['original'] ];
-                        }
-                    }
                     $srcset = [];
                     foreach ( $sizes as $width => $src ) {
                         $srcset[] = $src . ' ' . $width . 'w';

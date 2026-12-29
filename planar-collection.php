@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Planar Collection
  * Description: Artwork records and a server-rendered gallery block.
- * Version: 0.16.1
+ * Version: 0.17.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  */
@@ -303,11 +303,19 @@ function catalog( $term_id = 0, $featured = false, $preview = false ) {
             if ( ! $slug || ! $image || in_array( $slug, array_column( $entry['renditions'], 'slug' ), true ) ) {
                 continue;
             }
+            // Keep the original dimensions, download and zoom source. Use the
+            // same pre-sized copy everywhere a rendition needs a web image.
+            if ( ! empty( $variant['panel'] ) ) {
+                $web_image = gallery_image( absint( $variant['panel'] ), $draft_id );
+                if ( $web_image && abs( $web_image['width'] / $web_image['height'] - $image['width'] / $image['height'] ) < .01 ) {
+                    $image['sizes'] = [ $web_image['width'] => $web_image['original'] ];
+                }
+            }
             $entry['renditions'][] = [
                 'slug' => $slug, 'label' => sanitize_text_field( $variant['label'] ),
                 'model' => sanitize_text_field( $variant['model'] ?? '' ) ?: $entry['model'],
                 'image' => $image,
-            ] + ( ! empty( $variant['panel'] ) ? [ 'panel' => absint( $variant['panel'] ) ] : [] );
+            ];
         }
         if ( $entry['renditions'] ) {
             $letters = rendition_letters( $post->ID, $entry['renditions'] );
@@ -346,6 +354,7 @@ function featured_works() {
             'collection' => $item['collection'], 'collection_url' => $item['collection_url'],
             'image' => [
                 'width' => $variant['image']['width'], 'height' => $variant['image']['height'],
+                'original' => $variant['image']['original'],
                 'sizes' => $variant['image']['sizes'], 'alt' => $variant['image']['alt'] ?: $item['description'],
             ],
         ];

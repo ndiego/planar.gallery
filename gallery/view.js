@@ -36,16 +36,26 @@ for (const button of root.querySelectorAll('[data-open]')) {
   };
 }
 
+// A resize can fail independently of the original. Retry only once.
+function recover(image, original, failed) {
+  let retried = false;
+  image.onerror = () => {
+    if (!image.complete || image.naturalWidth) return;
+    if (!original || retried) {
+      image.onerror = null;
+      failed?.();
+      return;
+    }
+    retried = true;
+    image.src = original;
+    image.removeAttribute('srcset');
+  };
+  if (image.complete && !image.naturalWidth) image.onerror();
+}
+
 if ($('.directory')) {
-  // Handle both a late CDN failure and one that preceded script execution.
   for (const panel of root.querySelectorAll('.sample img[data-original]')) {
-    const retry = () => {
-      panel.removeEventListener('error',retry);
-      panel.removeAttribute('srcset');
-      panel.src = panel.dataset.original;
-    };
-    panel.addEventListener('error',retry);
-    if (panel.complete && !panel.naturalWidth) retry();
+    recover(panel,panel.dataset.original);
   }
   return;
 }
@@ -92,6 +102,7 @@ if ($('.featured')) {
     $('.featured').classList.toggle('pan-ready', width > height);
   }
   setFormat(entries[current].image);
+  recover(scene,entries[current].image.original);
   viewport.addEventListener('scroll',syncPan,{passive:true});
   pan.addEventListener('input',()=>{
     viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) * pan.valueAsNumber / 100;
@@ -133,16 +144,18 @@ if ($('.featured')) {
     next.sizes = scene.sizes;
     next.srcset = Object.entries(work.image.sizes).map(([w,url])=>url+' '+w+'w').join(', ');
     next.src = imageURL(work.image,1600);
-    try {
-      await next.decode();
-    } catch {
-      if (pending !== next) return;
-      if (!next.naturalWidth) {
-        text('#slide-error','This artwork could not be loaded. Try another print.');
-        return;
-      }
-    }
+    await next.decode().catch(()=>{});
     if (pending !== next) return;
+    if (!next.naturalWidth && work.image.original) {
+      next.src = work.image.original;
+      next.removeAttribute('srcset');
+      await next.decode().catch(()=>{});
+      if (pending !== next) return;
+    }
+    if (!next.naturalWidth) {
+      text('#slide-error','This artwork could not be loaded. Try another print.');
+      return;
+    }
     const old = scene;
     const bounds = old.getBoundingClientRect();
     const frame = viewport.getBoundingClientRect();
@@ -286,6 +299,7 @@ const showExpanded = (() => {
     }
     next.srcset = image.set || Object.entries(image.sizes).map(([w,url])=>url+' '+w+'w').join(', ');
     next.src = image.src || imageURL(image,1600);
+    if (opening) recover(next,image.original);
     if (!opening) next.decode().then(display,()=>{
       if (pending !== next || !viewer.open) return;
       if (next.naturalWidth) display();
@@ -496,6 +510,7 @@ if ($('.works-grid')) {
       prints[slot] = {variant,title,image};
       image.srcset = variant.set;
       image.src = variant.src;
+      recover(image,variant.original);
       image.alt = variant.alt;
       link.querySelector('.count').textContent = variant.print_code;
       link.hash = variant === variants[0] ? '' : variant.slug;
@@ -538,6 +553,10 @@ function updatePrintGuide({width,height}) {
   }
 }
 function expanded() {
+  if (artFrame.dataset.state === 'failed') {
+    loadScene(edition.image,true);
+    return;
+  }
   showExpanded(edition.image,entries[index].title+'  /  '+edition.label,entries[index].focus,$('#scene').currentSrc);
 }
 function showRenditions(work) {
@@ -610,16 +629,7 @@ function render() {
   const picture = edition.image;
   const name = work.title + ' — ' + edition.label;
   document.title = name + ' · Planar Gallery';
-  const scene = $('#scene');
-  scene.width = picture.width;
-  scene.height = picture.height;
-  scene.alt = picture.alt || work.description;
-  const srcset = Object.entries(picture.sizes).map(([w,url])=>url+' '+w+'w').join(', ');
-  if (scene.srcset !== srcset) {
-    scene.srcset = srcset;
-    scene.src = imageURL(picture,1600);
-  }
-  $('.art').setAttribute('aria-label', 'Expand ' + name + '. ' + scene.alt);
+  loadScene(picture);
   text('.title', work.title);
   text('.collection-name', work.collection);
   $('#print-code').parentElement.hidden = !work.print_code;
@@ -664,6 +674,52 @@ function render() {
   updatePrintGuide(picture);
   if ($('#guide').open) $('#paper').src = imageURL(picture,960);
   if ($('#viewer').open) expanded();
+}
+
+const artFrame = $('.art-frame');
+const artStatus = $('.art-status');
+let loadingTimer;
+function loadScene(picture,retry = false) {
+  const old = $('#scene');
+  const srcset = Object.entries(picture.sizes).map(([w,url])=>url+' '+w+'w').join(', ');
+  // Reuse the server-rendered request, but isolate subsequent selections so a
+  // slow response from an earlier edition cannot change the current state.
+  const reuse = !retry && old.srcset === srcset;
+  const scene = reuse ? old : new Image(picture.width,picture.height);
+  clearTimeout(loadingTimer);
+  delete artFrame.dataset.state;
+  artStatus.textContent = '';
+  const button = $('.art');
+  const name = entries[index].title + ' — ' + edition.label;
+  scene.alt = picture.alt || entries[index].description;
+  button.setAttribute('aria-label','Expand ' + name + '. ' + scene.alt);
+  function finish(failed) {
+    if (scene !== $('#scene')) return;
+    clearTimeout(loadingTimer);
+    delete artFrame.dataset.state;
+    button.removeAttribute('aria-busy');
+    artStatus.textContent = failed ? 'Artwork unavailable. Try again' : '';
+    if (failed) {
+      artFrame.dataset.state = 'failed';
+      button.setAttribute('aria-label','Retry loading ' + name);
+    }
+  }
+  if (!reuse) {
+    scene.id = 'scene';
+    scene.sizes = old.sizes;
+    scene.fetchPriority = 'high';
+    scene.srcset = srcset;
+    scene.src = imageURL(picture,1600);
+    old.replaceWith(scene);
+  }
+  scene.onload = () => finish(false);
+  button.setAttribute('aria-busy','true');
+  loadingTimer = setTimeout(()=>{
+    artFrame.dataset.state = 'loading';
+    artStatus.textContent = 'Loading artwork…';
+  },300);
+  recover(scene,picture.original,()=>finish(true));
+  if (scene.complete && scene.naturalWidth) finish(false);
 }
 
 // Keep keyboard and reading order in sync with the stacked print layout.

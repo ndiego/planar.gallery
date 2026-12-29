@@ -18,8 +18,16 @@ foreach ( $works as $id => $item ) {
         <a class="series" href="<?php echo esc_url( $url ); ?>">
             <span class="samples">
                 <?php foreach ( array_slice( $items, 0, 5 ) as $item ) :
-                    $image = $item['renditions'][ \PlanarGallery\featured_rendition_index( $item ) ]['image'];
+                    $edition = $item['renditions'][ \PlanarGallery\featured_rendition_index( $item ) ];
+                    $image = $edition['image'];
                     $sizes = $image['sizes'];
+                    // A pre-sized attachment avoids asking the CDN to resize a large master.
+                    if ( ! empty( $edition['panel'] ) ) {
+                        $panel = \PlanarGallery\gallery_image( $edition['panel'] );
+                        if ( $panel ) {
+                            $sizes = [ $panel['width'] => $panel['original'] ];
+                        }
+                    }
                     $srcset = [];
                     foreach ( $sizes as $width => $src ) {
                         $srcset[] = $src . ' ' . $width . 'w';
@@ -27,6 +35,7 @@ foreach ( $works as $id => $item ) {
                     ?>
                     <span class="sample">
                         <img src="<?php echo esc_url( $sizes[960] ?? end( $sizes ) ); ?>"
+                            data-original="<?php echo esc_url( $image['original'] ); ?>"
                             srcset="<?php echo esc_attr( implode( ', ', $srcset ) ); ?>"
                             sizes="(max-width: 720px) 80vw, min(70vw, 110svh, 1285px)"
                             width="<?php echo (int) $image['width']; ?>" height="<?php echo (int) $image['height']; ?>"

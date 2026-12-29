@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Planar Collection
  * Description: Artwork records and a server-rendered gallery block.
- * Version: 0.16.0
+ * Version: 0.16.1
  * Requires at least: 6.6
  * Requires PHP: 8.1
  */
@@ -81,6 +81,7 @@ function register_collection() {
                     'slug'  => [ 'type' => 'string', 'pattern' => '^[a-z0-9-]+$' ],
                     'label' => [ 'type' => 'string', 'minLength' => 1 ],
                     'media' => [ 'type' => 'integer', 'minimum' => 1 ],
+                    'panel' => [ 'type' => 'integer', 'minimum' => 1 ],
                     'model' => [ 'type' => 'string' ],
                 ],
                 'additionalProperties' => false,
@@ -306,7 +307,7 @@ function catalog( $term_id = 0, $featured = false, $preview = false ) {
                 'slug' => $slug, 'label' => sanitize_text_field( $variant['label'] ),
                 'model' => sanitize_text_field( $variant['model'] ?? '' ) ?: $entry['model'],
                 'image' => $image,
-            ];
+            ] + ( ! empty( $variant['panel'] ) ? [ 'panel' => absint( $variant['panel'] ) ] : [] );
         }
         if ( $entry['renditions'] ) {
             $letters = rendition_letters( $post->ID, $entry['renditions'] );

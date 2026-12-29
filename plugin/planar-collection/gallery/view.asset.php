@@ -1,1 +1,1 @@
-<?php return [ 'dependencies' => [], 'version' => '0.15.0' ];
+<?php return [ 'dependencies' => [], 'version' => '0.16.1' ];

@@ -97,7 +97,7 @@ The plugin exposes its fields through the WordPress REST API. Use the standard a
 
 | Fields | Values |
 |---|---|
-| pg_renditions | Ordered array of objects with slug, label and numeric media ID. Each may override model. The first is the default. |
+| pg_renditions | Ordered array of objects with slug, label and numeric media ID. Each may override model and specify a panel attachment ID for a lightweight copy of that rendition in Collections. Use the same aspect ratio and composition as the original. The first rendition is the default. |
 | pg_model | Default AI model display credit. The initial five use the project owner's supplied label GPT 6.3 Astra High. |
 | pg_inspiration | Short note on the original illustration and its interpretation |
 | pg_card | Original card attachment ID |

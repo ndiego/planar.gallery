@@ -12,6 +12,8 @@ assert.equal(records.length,5);
 const artworkSchema = await (await fetch(new URL('/wp-json/wp/v2/artworks',host),{method:'OPTIONS'})).json();
 const focus = artworkSchema.schema.properties.meta.properties.pg_featured_focus;
 assert.deepEqual([focus.type,focus.default,focus.minimum,focus.maximum],['integer',50,0,100]);
+const directoryFocus = artworkSchema.schema.properties.meta.properties.pg_directory_focus;
+assert.deepEqual([directoryFocus.type,directoryFocus.default,directoryFocus.minimum,directoryFocus.maximum],['integer',-1,-1,100]);
 const [dominaria] = await (await get('/wp-json/wp/v2/planes?slug=dominaria')).json();
 assert.equal(dominaria.taxonomy,'planar_plane');
 assert.equal(dominaria.name,'Dominaria');
@@ -51,6 +53,13 @@ assert.equal(odyssey.link,host+'/collections/odyssey/');
 assert(directory.includes('<h1>Collections</h1>'));
 assert(directory.includes('class="series" href="'+odyssey.link+'"'));
 assert(directory.includes('class="source">Dominaria · 5 AI-generated prints</span>'));
+const panels = [...directory.matchAll(/<span class="sample">\s*<img\b[^>]*>/g)].map(match=>match[0]);
+assert.equal(panels.length,5);
+for (const item of featured) {
+  const post = records.find(record=>record.link===item.url.split('#')[0]);
+  const target = post.meta.pg_directory_focus < 0 ? item.focus : post.meta.pg_directory_focus;
+  assert(panels.some(panel=>panel.includes(item.image.sizes[960]) && panel.includes('--focus:'+target+'%')));
+}
 const collection = await (await get(odyssey.link)).text();
 async function checkRedirect(from,to) {
   const response = await fetch(host+from,{redirect:'manual'});
